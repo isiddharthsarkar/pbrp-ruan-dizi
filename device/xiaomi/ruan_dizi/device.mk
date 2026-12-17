@@ -34,8 +34,10 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/launch_with_ven
 
 # Clear this so the device-specific recovery/root/ folder is included
 # automatically by the build system (requires include, not inherit-product,
-# of the common settings above).
-TARGET_RECOVERY_DEVICE_DIRS :=
+# of the common settings above). Point TARGET_RECOVERY_DEVICE_DIRS to our
+# device tree so the build system finds device/xiaomi/ruan_dizi/recovery/root/
+# for the recovery ramdisk staging (out/target/product/ruan_dizi/root/).
+TARGET_RECOVERY_DEVICE_DIRS := device/xiaomi/ruan_dizi
 
 # Copy recovery/root/ ramdisk overlay: common files first, then device files
 # (device files win on conflicts).
