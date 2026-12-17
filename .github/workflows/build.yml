@@ -48,7 +48,9 @@ jobs:
       J_VAL: ${{ github.event.inputs.j_val || '-j4' }}
       # clang toolchain build, as requested.
       CLANG: "1"
-      USE_CCACHE: "false"
+      USE_CCACHE: "1"
+      CCACHE_DIR: "/tmp/ccache"
+      CCACHE_MAXSIZE: "20G"
       BUILD_WITH_COLORS: "0"
       ASSET_DEVICE: "RUAN-DIZI"
 
@@ -84,6 +86,16 @@ jobs:
           sudo apt-get clean -y
           df -h /
 
+      - name: Add 20GB swap (virtual RAM for clang compile)
+        run: |
+          sudo swapoff -a 2>/dev/null || true
+          sudo fallocate -l 20G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1M count=20480
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          echo "I: 20GB swap added"
+          free -h
+
       - name: Init PBRP manifest
         run: |
           repo init -u https://github.com/PitchBlackRecoveryProject/manifest_pb.git \
@@ -92,6 +104,14 @@ jobs:
           # .repo/local_manifests/ and repo init preserves local_manifests,
           # so it is ready for repo sync.
           echo "I: manifest initialized (${PBRP_BRANCH}) + local_manifests present"
+
+      - name: Restore ccache
+        uses: actions/cache@v4
+        with:
+          path: /tmp/ccache
+          key: ccache-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            ccache-${{ runner.os }}-
 
       - name: Sync sources (-j4)
         run: |
@@ -105,6 +125,13 @@ jobs:
       - name: Build PBRP recovery (clang ${{ env.J_VAL }})
         run: |
           bash ci/build-pbrp.sh
+
+      - name: Save ccache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/ccache
+          key: ccache-${{ runner.os }}-${{ github.run_id }}
 
       - name: Package recovery image
         id: package
