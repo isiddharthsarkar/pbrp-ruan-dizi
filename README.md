@@ -10,7 +10,7 @@ variants.
 |---|---|
 | **Device** | Redmi Pad Pro / POCO Pad (`dizi`, WiFi) · Redmi Pad Pro 5G / POCO Pad 5G (`ruan`, 5G) |
 | **Platform** | Qualcomm SM7435-AB Snapdragon 7s Gen 2 (`parrot`) |
-| **Display** | 12.1" LCD, 2560×1600 (WQXGA), 120 Hz, rotated 90° to landscape in recovery |
+| **Display** | 12.1" LCD, 2560×1600 (WQXGA), 120 Hz, native orientation |
 | **Recovery** | Pitch Black Recovery (PBRP), OmniROM base |
 | **Kernel** | Linux 6.6 ([noble6/kernel_xiaomi_ruan-6.6](https://github.com/noble6/kernel_xiaomi_ruan-6.6)) · toffee variant ([toffee_kernel_xiaomi_ruan](https://github.com/noble6/toffee_kernel_xiaomi_ruan)) |
 | **Device trees** | [device_xiaomi_ruan-6.6](https://github.com/noble6/device_xiaomi_ruan-6.6) · [device_xiaomi_ruan-kernel-6.6](https://github.com/noble6/device_xiaomi_ruan-kernel-6.6) · [vendor_xiaomi_ruan-6.6](https://github.com/noble6/vendor_xiaomi_ruan-6.6) |

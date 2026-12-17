@@ -52,15 +52,12 @@ TARGET_SUPPORTS_64_BIT_APPS := true
 TARGET_OTA_ASSERT_DEVICE := ruan,dizi,ruan_dizi,Redmi Pad Pro,Redmi Pad Pro 5G,POCO Pad,POCO Pad 5G
 
 # ---------------------------------------------------------------------------
-# Display (NT36532 panel: native 1600x2560 portrait; rotated 90 deg to
-# 2560x1600 landscape for the tablet UI)
+# Display (NT36532 panel: 2560x1600 WQXGA landscape, 120 Hz)
+# No forced rotation — PBRP uses the panel's native orientation.
 # ---------------------------------------------------------------------------
-TARGET_SCREEN_WIDTH := 1600
-TARGET_SCREEN_HEIGHT := 2560
+TARGET_SCREEN_WIDTH := 2560
+TARGET_SCREEN_HEIGHT := 1600
 TARGET_SCREEN_DENSITY := 320
-TW_ROTATION := 90
-RECOVERY_TOUCHSCREEN_SWAP_XY := true
-RECOVERY_TOUCHSCREEN_FLIP_Y := true
 
 TW_THEME := portrait_hdpi
 TW_FRAMERATE := 120

@@ -9,9 +9,8 @@
 # ---------------------------------------------------------------------------
 # Screen
 # ---------------------------------------------------------------------------
-# The NT36532 panel is natively 1600x2560 (portrait). The tablet UI is rotated
-# 90 deg to 2560x1600 landscape (see BoardConfig.mk TW_ROTATION).
-OF_SCREEN_H := 1728
+# Panel: 2560x1600 WQXGA landscape, 120 Hz (no forced rotation)
+# OF_SCREEN_H is not set — PBRP uses the panel's native resolution.
 
 OF_STATUS_H := 72
 OF_HIDE_NOTCH := 0
