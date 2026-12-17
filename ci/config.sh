@@ -38,10 +38,10 @@ export ASSET_DEVICE="${ASSET_DEVICE:-RUAN-DIZI}"
 
 # Build tuning.
 export ALLOW_MISSING_DEPENDENCIES=true
-export USE_CCACHE="${USE_CCACHE:-1}"
-export CCACHE_EXEC="${CCACHE_EXEC:-ccache}"
-export CCACHE_DIR="${CCACHE_DIR:-$HOME/.ccache}"
-export CCACHE_MAXSIZE="${CCACHE_MAXSIZE:-20G}"
+# NOTE: ccache is NOT used with Android Soong builds — the build system
+# explicitly disallows ccache in the compiler PATH (see
+# https://android.googlesource.com/platform/build/+/master/Changes.md#PATH_Tools).
+# Do not set USE_CCACHE=1; it will break the build.
 NPROC="$(nproc --all 2>/dev/null || echo 4)"
 export J_VAL="${J_VAL:--j$NPROC}"
 

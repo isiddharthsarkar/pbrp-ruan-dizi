@@ -54,9 +54,6 @@ jobs:
       J_VAL: ${{ github.event.inputs.j_val || '-j4' }}
       # clang toolchain build, as requested.
       CLANG: "1"
-      USE_CCACHE: "1"
-      CCACHE_DIR: "/tmp/ccache"
-      CCACHE_MAXSIZE: "20G"
       BUILD_WITH_COLORS: "0"
       ASSET_DEVICE: "RUAN-DIZI"
 
@@ -85,7 +82,7 @@ jobs:
             lib32ncurses5-dev x11proto-core-dev libx11-dev lib32z1-dev \
             libgl1-mesa-dev libxml2-utils xsltproc unzip fontconfig \
             python3 bc bison libssl-dev ncurses-dev \
-            ccache schedtool git-lfs
+            schedtool git-lfs
           # repo tool (not reliably in apt on ubuntu-22.04): install from source.
           if ! command -v repo >/dev/null 2>&1; then
             sudo mkdir -p /usr/local/bin
@@ -121,14 +118,6 @@ jobs:
           # so it is ready for repo sync.
           echo "I: manifest initialized (${PBRP_BRANCH}) + local_manifests present"
 
-      - name: Restore ccache
-        uses: actions/cache@v4
-        with:
-          path: /tmp/ccache
-          key: ccache-${{ runner.os }}-pbrp-ruan-dizi-${{ github.run_id }}
-          restore-keys: |
-            ccache-${{ runner.os }}-pbrp-ruan-dizi-
-
       - name: Sync sources (-j4)
         run: |
           repo sync -c -j4 --force-sync --no-clone-bundle --no-tags
@@ -141,13 +130,6 @@ jobs:
       - name: Build PBRP recovery (clang ${{ env.J_VAL }})
         run: |
           bash ci/build-pbrp.sh
-
-      - name: Save ccache
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: /tmp/ccache
-          key: ccache-${{ runner.os }}-pbrp-ruan-dizi-${{ github.run_id }}
 
       - name: Package recovery image + flashable zip
         id: package
