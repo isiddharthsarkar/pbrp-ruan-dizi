@@ -165,14 +165,24 @@ jobs:
           cp "$IMG_SRC" "$IMG"
           ls -la "$IMG"
 
-          # Package flashable zip (with all addons bundled): PBRP-<device>-<version>-<date>-<time>-UNOFFICIAL.zip
-          bash scripts/package-pbrp-zip.sh "$IMG" "artifacts/${PBRP_ZIP_NAME}"
+          # Compute PBRP_ZIP_NAME from env vars available in this step.
+          # PBRP_ZIP_NAME is NOT in ci/config.sh env (this step doesn't source it),
+          # so we build it here from PBRP_VERSION, PBRP_BUILD_TIME, ASSET_DEVICE,
+          # PBRP_BUILD_TYPE which ARE exported as workflow env vars.
+          ZIP_NAME="PBRP-${ASSET_DEVICE}-${PBRP_VERSION}-${PBRP_BUILD_TIME}-${PBRP_BUILD_TYPE}.zip"
+          echo "I: ZIP_NAME=$ZIP_NAME"
+
+          # Package flashable zip (with all addons bundled).
+          bash scripts/package-pbrp-zip.sh "$IMG" "artifacts/${ZIP_NAME}"
 
           echo "artifact_img=$IMG" >> "$GITHUB_OUTPUT"
-          echo "artifact_zip=artifacts/${PBRP_ZIP_NAME}" >> "$GITHUB_OUTPUT"
-          echo "artifact_name=${PBRP_ZIP_NAME}" >> "$GITHUB_OUTPUT"
+          echo "artifact_zip=artifacts/${ZIP_NAME}" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=${ZIP_NAME}" >> "$GITHUB_OUTPUT"
           # Tag is unique per build so multiple same-day builds never collide.
-          echo "release_tag=PBRP-${PBRP_VERSION}-${PBRP_BUILD_TIME}" >> "$GITHUB_OUTPUT"
+          # Remove underscore from build_time to match publish-release.yml format:
+          #   PBRP-4.0-20261217143022
+          TAG_TIME="${PBRP_BUILD_TIME//_/}"
+          echo "release_tag=PBRP-${PBRP_VERSION}-${TAG_TIME}" >> "$GITHUB_OUTPUT"
 
       - name: Upload recovery image
         uses: actions/upload-artifact@v4
@@ -185,5 +195,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.package.outputs.artifact_name }}
-          path: artifacts/${PBRP_ZIP_NAME}
+          path: artifacts/${ZIP_NAME}
           retention-days: 14

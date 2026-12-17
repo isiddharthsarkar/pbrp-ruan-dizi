@@ -57,20 +57,31 @@ cp "$ADDONS_DIR/updater-script" "$META_DIR/updater-script"
 # Copy recovery image
 cp "$RECOVERY_IMG" "$STAGE/recovery.img"
 
-# Copy addon files referenced by the updater-script
+# Copy addon files referenced by the updater-script (only if they exist).
 if [ -f "$ADDONS_DIR/Magisk.apk" ]; then
     cp "$ADDONS_DIR/Magisk.apk" "$ADDON_STAGE/Magisk.apk"
     echo "I: Included Magisk.apk in flashable zip"
 fi
-
+if [ -f "$ADDONS_DIR/busybox" ]; then
+    cp "$ADDONS_DIR/busybox" "$ADDON_STAGE/busybox"
+    echo "I: Included busybox in flashable zip"
+fi
 if [ -f "$ADDONS_DIR/ndk_tools.tar" ]; then
     cp "$ADDONS_DIR/ndk_tools.tar" "$ADDON_STAGE/ndk_tools.tar"
     echo "I: Included ndk_tools.tar in flashable zip"
 fi
 
+# Only include addons/ directory if it has files.
+if [ -n "$(ls -A "$ADDON_STAGE" 2>/dev/null)" ]; then
+    ADDONS_ARG="addons/"
+else
+    ADDONS_ARG=""
+fi
+
 # Package the zip
+# shellcheck disable=SC2086
 cd "$STAGE"
-zip -r "$OUTPUT_ZIP" META-INF recovery.img addons/
+zip -r "$OUTPUT_ZIP" META-INF recovery.img $ADDONS_ARG
 
 echo "I: Packaged flashable zip (with all addons bundled): $OUTPUT_ZIP"
 ls -la "$OUTPUT_ZIP"

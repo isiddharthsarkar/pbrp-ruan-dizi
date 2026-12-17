@@ -42,22 +42,22 @@ if [ "$RECREATE" = "true" ]; then
 fi
 
 echo "I: creating release $RELEASE_TAG"
-gh release create "${ARGS[@]}"
+gh release create "${ARGS[@]}" --repo "$GITHUB_REPOSITORY"
 
 # Upload the main flashable zip (first zip) as the primary asset.
 echo "I: uploading primary asset $(basename "${ZIPS[0]}")"
-gh release upload "$RELEASE_TAG" "${ZIPS[0]}" --clobber
+gh release upload "$RELEASE_TAG" "${ZIPS[0]}" --clobber --repo "$GITHUB_REPOSITORY"
 
 # Upload all additional zips (addon zips) as additional assets.
 for zip in "${ZIPS[@]:1}"; do
     echo "I: uploading addon asset $(basename "$zip")"
-    gh release upload "$RELEASE_TAG" "$zip" --clobber
+    gh release upload "$RELEASE_TAG" "$zip" --clobber --repo "$GITHUB_REPOSITORY"
 done
 
 # Upload the recovery image as a secondary asset.
 if [ -n "$IMG" ]; then
     echo "I: uploading asset $(basename "$IMG")"
-    gh release upload "$RELEASE_TAG" "$IMG" --clobber
+    gh release upload "$RELEASE_TAG" "$IMG" --clobber --repo "$GITHUB_REPOSITORY"
 fi
 
 echo "I: release published:"
