@@ -1,8 +1,8 @@
 # Pitch Black Recovery for Redmi Pad Pro (RUAN + DIZI — unified)
 
-Pitch Black Recovery (PBRP) device/recovery resources for the **Redmi Pad
-Pro** (Wi-Fi, `dizi`) and **Redmi Pad Pro 5G** (5G, `ruan`) — and their POCO
-Pad rebrands. Both are the same Qualcomm **SM7435** ("parrot") hardware with or
+Pitch Black Recovery (PBRP) device/recovery resources for the **Redmi Pad Pro**
+(Wi-Fi, `dizi`) and **Redmi Pad Pro 5G** (5G, `ruan`) — and their POCO Pad
+rebrands. Both are the same Qualcomm **SM7435** ("parrot") hardware with or
 without a 5G modem, so this is a **unified recovery**: one build serves both
 variants.
 
@@ -12,9 +12,9 @@ variants.
 | **Platform** | Qualcomm SM7435-AB Snapdragon 7s Gen 2 (`parrot`) |
 | **Display** | 12.1" LCD, 2560×1600 (WQXGA), 120 Hz, rotated 90° to landscape in recovery |
 | **Recovery** | Pitch Black Recovery (PBRP), OmniROM base |
-| **Kernel** | Linux 6.6 ([noble6/kernel_xiaomi_ruan-6.6](https://github.com/noble6/kernel_xiaomi_ruan-6.6)) |
+| **Kernel** | Linux 6.6 ([noble6/kernel_xiaomi_ruan-6.6](https://github.com/noble6/kernel_xiaomi_ruan-6.6)) · toffee variant ([toffee_kernel_xiaomi_ruan](https://github.com/noble6/toffee_kernel_xiaomi_ruan)) |
 | **Device trees** | [device_xiaomi_ruan-6.6](https://github.com/noble6/device_xiaomi_ruan-6.6) · [device_xiaomi_ruan-kernel-6.6](https://github.com/noble6/device_xiaomi_ruan-kernel-6.6) · [vendor_xiaomi_ruan-6.6](https://github.com/noble6/vendor_xiaomi_ruan-6.6) |
-| **Recovery base** | [isiddharthsarkar/Orangefox-Ruan-Dizi](https://github.com/isiddharthsarkar/Orangefox-Ruan-Dizi) (hardware/display/crypto config) |
+| **Recovery base** | [Orangefox-Ruan-Dizi](https://github.com/isiddharthsarkar/Orangefox-Ruan-Dizi) (hardware/display/crypto config) · [Clyra-Flip](https://github.com/isiddharthsarkar/Clyra-Flip) (alternate kernel/tooling reference) |
 
 ## Unified RUAN / DIZI support
 
@@ -28,6 +28,7 @@ Lunch targets:
 
 ```
 lunch pbrp_ruan_dizi-eng     # unified build (recommended)
+lunch pbrp_ruan_dizi-userdebug
 lunch pbrp_ruan-eng          # alias — same image, ruan identity
 lunch pbrp_dizi-eng          # alias — same image, dizi identity
 ```
@@ -90,7 +91,7 @@ depending on the PBRP branch) and can be flashed to the recovery partition.
 
 Trigger it manually from the **Actions** tab (`Run workflow`) choosing the
 PBRP branch, product (`pbrp_ruan_dizi` / `pbrp_ruan` / `pbrp_dizi`) and
-release version.
+release version, or let it run on the weekly schedule.
 
 `.github/workflows/validate.yml` runs on push/PR: checks required files,
 parses the manifest XML and workflow YAML, and shellchecks the scripts.
@@ -100,6 +101,7 @@ parses the manifest XML and workflow YAML, and shellchecks the scripts.
 ```
 .
 ├── .repo/local_manifests/pbrp-ruan-dizi.xml   # repo sync sources (kernel/vendor/device)
+├── docs/about.html                            # about section
 ├── .github/workflows/
 │   ├── build.yml                              # clang -j4 CI build
 │   └── validate.yml                           # tree validation

@@ -4,8 +4,7 @@ name: Pitch Black Recovery — RUAN-DIZI
 # (pbrp_ruan_dizi, serving both ruan 5G and dizi WiFi) with clang at -j4.
 #
 # One build at a time. Triggered manually (workflow_dispatch) or on a weekly
-# schedule. Artifacts (.img) are uploaded; a separate release workflow can
-# publish them to a GitHub Release.
+# schedule. The resulting .img is uploaded as a workflow artifact.
 
 on:
   workflow_dispatch:
@@ -50,8 +49,8 @@ jobs:
       # clang toolchain build, as requested.
       CLANG: "1"
       USE_CCACHE: "false"
-      # Keep the free runner's disk usable: disable ccache (saves up to 8 GB).
       BUILD_WITH_COLORS: "0"
+      ASSET_DEVICE: "RUAN-DIZI"
 
     steps:
       - name: Checkout device/recovery tree
@@ -68,7 +67,13 @@ jobs:
             lib32ncurses5-dev x11proto-core-dev libx11-dev lib32z1-dev \
             libgl1-mesa-dev libxml2-utils xsltproc unzip fontconfig \
             python3 python3-is-python3 bc bison libssl-dev ncurses-dev \
-            ccache schedtool git-lfs repo
+            ccache schedtool git-lfs
+          # repo tool (not reliably in apt on ubuntu-22.04): install from source.
+          if ! command -v repo >/dev/null 2>&1; then
+            sudo mkdir -p /usr/local/bin
+            sudo curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo
+            sudo chmod a+rx /usr/local/bin/repo
+          fi
           echo "java -version:"; java -version 2>&1 | head -n 1
           echo "repo:"; repo --version 2>&1 | head -n 1
           echo "clang:"; clang --version 2>&1 | head -n 1
@@ -106,11 +111,17 @@ jobs:
         run: |
           mkdir -p artifacts
           DATE="$(date +%Y%m%d)"
-          IMG="artifacts/PitchBlack-${ASSET_DEVICE:-RUAN-DIZI}-UNOFFICIAL-${PBRP_RELEASE_VERSION}-${DATE}.img"
-          cp "$OUT/recovery.img" "$IMG"
+          # PBRP branches name the recovery output either recovery.img or recovery.image.
+          IMG_SRC=""
+          for cand in "$OUT/recovery.img" "$OUT/recovery.image"; do
+            [ -f "$cand" ] && IMG_SRC="$cand" && break
+          done
+          [ -n "$IMG_SRC" ] || { echo "E: no recovery image found in $OUT" >&2; exit 1; }
+          IMG="artifacts/PitchBlack-${ASSET_DEVICE}-UNOFFICIAL-${PBRP_RELEASE_VERSION}-${DATE}.img"
+          cp "$IMG_SRC" "$IMG"
           ls -la "$IMG"
           echo "artifact=$IMG" >> "$GITHUB_OUTPUT"
-          echo "artifact_name=PitchBlack-${ASSET_DEVICE:-RUAN-DIZI}-UNOFFICIAL-${PBRP_RELEASE_VERSION}-${DATE}.img" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=PitchBlack-${ASSET_DEVICE}-UNOFFICIAL-${PBRP_RELEASE_VERSION}-${DATE}.img" >> "$GITHUB_OUTPUT"
 
       - name: Upload recovery image
         uses: actions/upload-artifact@v4
