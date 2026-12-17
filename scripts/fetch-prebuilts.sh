@@ -3,10 +3,17 @@
 # Stage device prebuilts into device/xiaomi/ruan_dizi/prebuilt/ so BoardConfig.mk
 # finds TARGET_PREBUILT_KERNEL and the vendor modules.
 #
-# Sources (synced by repo via .repo/local_manifests/pbrp-ruan-dizi.xml):
-#   kernel/xiaomi/ruan-6.6        -> kernel Image (Linux 6.6)
-#   device/xiaomi/ruan-kernel     -> prebuilt 6.6 Image + dtb fallback
-#   vendor/xiaomi/ruan            -> vendor blobs / firmware
+# The noble6 device/vendor/kernel trees are cloned to a TEMP location (outside
+# the PBRP source tree) so their LineageOS *.bp / Android.bp files never enter
+# PBRP's Soong build system. Only the prebuilt kernel Image, dtb, vendor
+# modules and firmware blobs are copied into device/xiaomi/ruan_dizi/prebuilt/.
+#
+# Sources (cloned on-demand, not synced via repo manifest):
+#   https://github.com/noble6/device_xiaomi_ruan-6.6          (reference configs)
+#   https://github.com/noble6/vendor_xiaomi_ruan-6.6          (vendor blobs)
+#   https://github.com/noble6/kernel_xiaomi_ruan-6.6          (Linux 6.6 kernel)
+#   https://github.com/noble6/toffee_kernel_xiaomi_ruan       (toffee 6.6 kernel)
+#   https://github.com/noble6/device_xiaomi_ruan-kernel-6.6   (prebuilt kernel + dtbo) [synced via manifest]
 #
 # Modules are sorted into prebuilt/vendor/lib/modules/<major.minor>/ so a
 # 5.10 and a 6.6 set can coexist; recovery loads the set matching the booted
@@ -19,20 +26,59 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEV="$ROOT/device/xiaomi/ruan_dizi"
 PREBUILT="$DEV/prebuilt"
+TMP="${TMPDIR:-/tmp}/pbrp-prebuilts-$$"
 
 mkdir -p "$PREBUILT/kernel" \
          "$PREBUILT/vendor/firmware" \
          "$PREBUILT/vendor/lib/modules"
 
+cleanup() {
+    rm -rf "$TMP"
+}
+trap cleanup EXIT
+
 # ---------------------------------------------------------------------------
-# Kernel: prefer the prebuilt 6.6 Image/dtb from the ruan-kernel tree, then
-# fall back to the kernel tree's arch/arm64/boot/Image.
+# Clone noble6 repos to temp (outside the source tree) for prebuilt staging.
+# ---------------------------------------------------------------------------
+clone_if_missing() {
+    local url="$1" dir="$2" branch="${3:-main}"
+    if [ -d "$dir" ] && [ -d "$dir/.git" ]; then
+        echo "I: $dir already present - reusing"
+        return 0
+    fi
+    rm -rf "$dir"
+    echo "I: Cloning $url ($branch) -> $dir ..."
+    git clone --depth 1 -b "$branch" "$url" "$dir" 2>/dev/null || {
+        echo "W: could not clone $url ($branch)"
+        rm -rf "$dir"
+        return 1
+    }
+}
+
+# Work under TMP so these trees never enter PBRP's Soong build path.
+mkdir -p "$TMP"
+
+clone_if_missing "https://github.com/noble6/device_xiaomi_ruan-6.6.git" \
+    "$TMP/device_xiaomi_ruan-6.6" "axion"
+clone_if_missing "https://github.com/noble6/vendor_xiaomi_ruan-6.6.git" \
+    "$TMP/vendor_xiaomi_ruan-6.6" "axion"
+clone_if_missing "https://github.com/noble6/kernel_xiaomi_ruan-6.6.git" \
+    "$TMP/kernel_xiaomi_ruan-6.6" "axion"
+clone_if_missing "https://github.com/noble6/toffee_kernel_xiaomi_ruan.git" \
+    "$TMP/toffee_kernel_xiaomi_ruan" "main"
+
+# ---------------------------------------------------------------------------
+# Kernel: prefer the prebuilt 6.6 Image/dtb from the ruan-kernel tree (synced
+# via repo manifest), then fall back to a cloned kernel tree.
 # ---------------------------------------------------------------------------
 KERNEL_SRC=""
 for cand in \
     "$ROOT/device/xiaomi/ruan-kernel/prebuilt/kernel/Image" \
-    "$ROOT/kernel/xiaomi/ruan-6.6/out/arch/arm64/boot/Image" \
-    "$ROOT/kernel/xiaomi/ruan-6.6/arch/arm64/boot/Image"; do
+    "$ROOT/device/xiaomi/ruan-kernel/prebuilt/Image" \
+    "$TMP/kernel_xiaomi_ruan-6.6/out/arch/arm64/boot/Image" \
+    "$TMP/kernel_xiaomi_ruan-6.6/arch/arm64/boot/Image" \
+    "$TMP/toffee_kernel_xiaomi_ruan/out/arch/arm64/boot/Image" \
+    "$TMP/toffee_kernel_xiaomi_ruan/arch/arm64/boot/Image"; do
     if [ -f "$cand" ]; then KERNEL_SRC="$cand"; break; fi
 done
 
@@ -43,7 +89,7 @@ else
     echo "W: no prebuilt kernel found - TARGET_PREBUILT_KERNEL will be missing"
 fi
 
-# Copy any dtb from the ruan-kernel tree.
+# Copy any dtb/dtbo from the ruan-kernel tree.
 if [ -d "$ROOT/device/xiaomi/ruan-kernel/prebuilt" ]; then
     cp -r "$ROOT/device/xiaomi/ruan-kernel/prebuilt/." "$PREBUILT/" 2>/dev/null || true
     echo "I: copied ruan-kernel prebuilts"
@@ -51,24 +97,36 @@ fi
 
 # ---------------------------------------------------------------------------
 # Vendor modules: copy staged modules (if present) into per-version dirs.
+# Check the cloned vendor tree and the ruan-kernel prebuilt tree.
 # ---------------------------------------------------------------------------
-if [ -d "$ROOT/vendor/xiaomi/ruan/vendor/lib/modules" ]; then
-    for moddir in "$ROOT/vendor/xiaomi/ruan/vendor/lib/modules/"*; do
-        [ -d "$moddir" ] || continue
-        ver="$(basename "$moddir")"
-        mkdir -p "$PREBUILT/vendor/lib/modules/$ver"
-        cp -r "$moddir/." "$PREBUILT/vendor/lib/modules/$ver/" 2>/dev/null || true
-        echo "I: staged modules for $ver"
-    done
-fi
+for modroot in \
+    "$TMP/vendor_xiaomi_ruan-6.6/vendor/lib/modules" \
+    "$ROOT/device/xiaomi/ruan-kernel/prebuilt/vendor/lib/modules"; do
+    if [ -d "$modroot" ]; then
+        for moddir in "$modroot/"*; do
+            [ -d "$moddir" ] || continue
+            ver="$(basename "$moddir")"
+            mkdir -p "$PREBUILT/vendor/lib/modules/$ver"
+            cp -r "$moddir/." "$PREBUILT/vendor/lib/modules/$ver/" 2>/dev/null || true
+            echo "I: staged modules for $ver (from $moddir)"
+        done
+    fi
+done
 
 # ---------------------------------------------------------------------------
 # Firmware blobs from the vendor tree.
 # ---------------------------------------------------------------------------
-if [ -d "$ROOT/vendor/xiaomi/ruan/proprietary/etc/firmware" ]; then
-    cp -r "$ROOT/vendor/xiaomi/ruan/proprietary/etc/firmware/." \
+if [ -d "$TMP/vendor_xiaomi_ruan-6.6/proprietary/etc/firmware" ]; then
+    cp -r "$TMP/vendor_xiaomi_ruan-6.6/proprietary/etc/firmware/." \
         "$PREBUILT/vendor/firmware/" 2>/dev/null || true
     echo "I: staged vendor firmware"
+fi
+
+# Also copy firmware from device/xiaomi/ruan-kernel prebuilt if present.
+if [ -d "$ROOT/device/xiaomi/ruan-kernel/prebuilt/vendor/firmware" ]; then
+    cp -r "$ROOT/device/xiaomi/ruan-kernel/prebuilt/vendor/firmware/." \
+        "$PREBUILT/vendor/firmware/" 2>/dev/null || true
+    echo "I: staged kernel-tree firmware"
 fi
 
 echo "I: prebuilts staged at $PREBUILT"

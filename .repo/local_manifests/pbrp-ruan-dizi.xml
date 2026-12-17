@@ -11,45 +11,23 @@
      The unified device tree (device/xiaomi/ruan_dizi) is committed in this
      repo and is NOT redeclared here. Everything below are the external device
      sources listed by the maintainer.
+     
+     NOTE: device/xiaomi/ruan, vendor/xiaomi/ruan, kernel/xiaomi/ruan-6.6 and
+     kernel/xiaomi/ruan-toffee are NOT synced here because their LineageOS
+     *.bp / Android.bp files conflict with PBRP's Soong build system. They are
+     cloned on-demand by scripts/fetch-prebuilts.sh to a temp location so only
+     the prebuilt kernel/modules/firmware are staged into the device tree.
      ======================================================================== -->
 
 <manifest>
   <remote name="noble6" fetch="https://github.com/noble6/" />
   <remote name="isiddharthsarkar" fetch="https://github.com/isiddharthsarkar/" />
 
-  <!-- Kernel: Linux 6.6 for ruan (noble6, axion branch) -->
-  <project path="kernel/xiaomi/ruan-6.6"
-           name="kernel_xiaomi_ruan-6.6"
-           remote="noble6"
-           revision="axion"
-           clone-depth="1" />
-
-  <!-- Vendor blobs (ruan HyperOS OS3.0.303.0.WFSMIXM) -->
-  <project path="vendor/xiaomi/ruan"
-           name="vendor_xiaomi_ruan-6.6"
-           remote="noble6"
-           revision="axion"
-           clone-depth="1" />
-
-  <!-- noble6 device tree (reference hardware configs, rootdir, sepolicy) -->
-  <project path="device/xiaomi/ruan"
-           name="device_xiaomi_ruan-6.6"
-           remote="noble6"
-           revision="axion"
-           clone-depth="1" />
-
   <!-- Stock vendor_dlkm modules, dtbo + prebuilt 6.6 Image/dtb fallback -->
   <project path="device/xiaomi/ruan-kernel"
            name="device_xiaomi_ruan-kernel-6.6"
            remote="noble6"
            revision="axion"
-           clone-depth="1" />
-
-  <!-- Toffee 6.6 kernel variant (optional, toffee_kernel_xiaomi_ruan) -->
-  <project path="kernel/xiaomi/ruan-toffee"
-           name="toffee_kernel_xiaomi_ruan"
-           remote="noble6"
-           revision="main"
            clone-depth="1" />
 
   <!-- isiddharthsarkar device/recovery sources (Orangefox-Ruan-Dizi) -->
