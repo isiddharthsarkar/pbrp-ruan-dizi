@@ -42,6 +42,10 @@ TARGET_2ND_CPU_ABI2 := armeabi
 TARGET_2ND_CPU_VARIANT := generic
 TARGET_2ND_CPU_VARIANT_RUNTIME := cortex-a75
 
+# parrot is a 64-bit arm64 device; PBRP's common.mk defaults to
+# 32-bit-app-only which triggers board_config.mk on 64-bit devices.
+TARGET_SUPPORTS_64_BIT_APPS := true
+
 # ---------------------------------------------------------------------------
 # Device identity
 # ---------------------------------------------------------------------------
