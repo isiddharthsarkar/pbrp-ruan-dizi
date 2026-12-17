@@ -8,12 +8,13 @@
 # PBRP's Soong build system. Only the prebuilt kernel Image, dtb, vendor
 # modules and firmware blobs are copied into device/xiaomi/ruan_dizi/prebuilt/.
 #
-# Sources (cloned on-demand, not synced via repo manifest):
-#   https://github.com/noble6/device_xiaomi_ruan-6.6          (reference configs)
-#   https://github.com/noble6/vendor_xiaomi_ruan-6.6          (vendor blobs)
-#   https://github.com/noble6/kernel_xiaomi_ruan-6.6          (Linux 6.6 kernel)
-#   https://github.com/noble6/toffee_kernel_xiaomi_ruan       (toffee 6.6 kernel)
+# Sources:
 #   https://github.com/noble6/device_xiaomi_ruan-kernel-6.6   (prebuilt kernel + dtbo) [synced via manifest]
+#   https://github.com/noble6/vendor_xiaomi_ruan-6.6          (vendor blobs, cloned on-demand below)
+# The noble6 kernel/device source trees are intentionally NOT cloned: they
+# are Linux/LineageOS sources with no built Image, so cloning them (tens of
+# thousands of files each) only wastes CI time and disk. The prebuilt 6.6
+# kernel Image comes from the synced ruan-kernel tree.
 #
 # Modules are sorted into prebuilt/vendor/lib/modules/<major.minor>/ so a
 # 5.10 and a 6.6 set can coexist; recovery loads the set matching the booted
@@ -58,27 +59,20 @@ clone_if_missing() {
 # Work under TMP so these trees never enter PBRP's Soong build path.
 mkdir -p "$TMP"
 
-clone_if_missing "https://github.com/noble6/device_xiaomi_ruan-6.6.git" \
-    "$TMP/device_xiaomi_ruan-6.6" "axion"
+# Only the vendor tree is needed on-demand (firmware + module staging).
+# Its *.bp files must stay out of the source tree (see header comment).
 clone_if_missing "https://github.com/noble6/vendor_xiaomi_ruan-6.6.git" \
     "$TMP/vendor_xiaomi_ruan-6.6" "axion"
-clone_if_missing "https://github.com/noble6/kernel_xiaomi_ruan-6.6.git" \
-    "$TMP/kernel_xiaomi_ruan-6.6" "axion"
-clone_if_missing "https://github.com/noble6/toffee_kernel_xiaomi_ruan.git" \
-    "$TMP/toffee_kernel_xiaomi_ruan" "main"
 
 # ---------------------------------------------------------------------------
-# Kernel: prefer the prebuilt 6.6 Image/dtb from the ruan-kernel tree (synced
-# via repo manifest), then fall back to a cloned kernel tree.
+# Kernel: use the prebuilt 6.6 Image/dtb from the ruan-kernel tree (synced
+# via the local manifest). The noble6 kernel source trees are not built
+# here, so they contain no Image to fall back to and are not cloned.
 # ---------------------------------------------------------------------------
 KERNEL_SRC=""
 for cand in \
     "$ROOT/device/xiaomi/ruan-kernel/prebuilt/kernel/Image" \
-    "$ROOT/device/xiaomi/ruan-kernel/prebuilt/Image" \
-    "$TMP/kernel_xiaomi_ruan-6.6/out/arch/arm64/boot/Image" \
-    "$TMP/kernel_xiaomi_ruan-6.6/arch/arm64/boot/Image" \
-    "$TMP/toffee_kernel_xiaomi_ruan/out/arch/arm64/boot/Image" \
-    "$TMP/toffee_kernel_xiaomi_ruan/arch/arm64/boot/Image"; do
+    "$ROOT/device/xiaomi/ruan-kernel/prebuilt/Image"; do
     if [ -f "$cand" ]; then KERNEL_SRC="$cand"; break; fi
 done
 
@@ -132,56 +126,50 @@ fi
 echo "I: prebuilts staged at $PREBUILT"
 
 # ---------------------------------------------------------------------------
-# Stage addon files for the flashable zip (Magisk, BusyBox, NDK tools).
-# These are downloaded on-demand and included in the single flashable zip
-# so flashing once installs recovery + all addons.
+# Stage addon files bundled into the single flashable zip.
+# Only Magisk.apk is downloaded: the updater-script already uses the
+# recovery's own toybox/busybox/fstrim binaries, so no external BusyBox
+# binary (busybox.net publishes no aarch64 build at the old URL) and no
+# host-arch "NDK tools" tarball (host binaries are x86_64 and cannot run
+# on the arm64 device) are staged anymore.
 # ---------------------------------------------------------------------------
 ADDON_STAGE="$DEV/recovery/addons"
 mkdir -p "$ADDON_STAGE"
 
-# Download Magisk.apk (latest stable)
+# Download Magisk.apk (latest stable release asset, e.g. Magisk-v31.1.apk).
+# NOTE: ".../releases/latest/download/Magisk.apk" is a 404 -- the asset is
+# named Magisk-v<version>.apk, so resolve the real URL via the GitHub API.
+# The bundled updater-script extracts addons/Magisk.apk unconditionally
+# (package_extract_file aborts the flash if the file is missing from the
+# zip), so fail loudly here instead of shipping a zip that cannot flash.
 MAGISK_APK="$ADDON_STAGE/Magisk.apk"
-if [ ! -f "$MAGISK_APK" ]; then
-    echo "I: Downloading Magisk APK..."
-    if curl -fsSL -o "$MAGISK_APK" "https://github.com/topjohnwu/Magisk/releases/latest/download/Magisk.apk" 2>/dev/null; then
+magisk_ok=0
+if curl -fsSL "https://api.github.com/repos/topjohnwu/Magisk/releases/latest" -o "$TMP/magisk-release.json" 2>/dev/null; then
+    MAGISK_URL="$(python3 -c '
+import json, sys
+with open(sys.argv[1]) as f:
+    rel = json.load(f)
+for asset in rel.get("assets", []):
+    name = asset.get("name", "")
+    if name.startswith("Magisk-") and name.endswith(".apk"):
+        print(asset["browser_download_url"])
+        break
+' "$TMP/magisk-release.json" 2>/dev/null || true)"
+    if [ -n "${MAGISK_URL:-}" ] \
+        && curl -fsSL -o "$MAGISK_APK.tmp" "$MAGISK_URL" 2>/dev/null \
+        && [ "$(stat -c%s "$MAGISK_APK.tmp" 2>/dev/null || echo 0)" -gt 1000000 ] \
+        && [ "$(head -c 2 "$MAGISK_APK.tmp" 2>/dev/null)" = "PK" ]; then
+        mv "$MAGISK_APK.tmp" "$MAGISK_APK"
+        magisk_ok=1
         echo "I: Magisk APK staged -> $MAGISK_APK"
-    else
-        echo "W: could not download Magisk APK - addon will be skipped in flashable zip"
-        rm -f "$MAGISK_APK"
     fi
 fi
-
-# Download BusyBox (static arm64 binary)
-BUSYBOX="$ADDON_STAGE/busybox"
-if [ ! -f "$BUSYBOX" ]; then
-    echo "I: Downloading BusyBox..."
-    if curl -fsSL -o "$BUSYBOX" "https://busybox.net/downloads/binaries/1.36.1-defconfig-multiarch-musl/busybox-aarch64" 2>/dev/null; then
-        chmod +x "$BUSYBOX"
-        echo "I: BusyBox staged -> $BUSYBOX"
-    else
-        echo "W: could not download BusyBox - some addon steps will be skipped"
-        rm -f "$BUSYBOX"
-    fi
-fi
-
-# Create ndk_tools.tar from available system tools
-NDK_TAR="$ADDON_STAGE/ndk_tools.tar"
-if [ ! -f "$NDK_TAR" ]; then
-    echo "I: Creating ndk_tools.tar..."
-    NDK_STAGE="$(mktemp -d)"
-    for tool in fstrim buffff e2fsck; do
-        if tool_path="$(command -v "$tool" 2>/dev/null)"; then
-            cp "$tool_path" "$NDK_STAGE/" 2>/dev/null || true
-        fi
-    done
-    if [ "$(ls -A "$NDK_STAGE" 2>/dev/null)" ]; then
-        (cd "$NDK_STAGE" && tar -cf "$NDK_TAR" .)
-        echo "I: ndk_tools.tar staged -> $NDK_TAR"
-    else
-        echo "W: no NDK tools found on host - ndk_tools.tar will be empty"
-        tar -cf "$NDK_TAR" -T /dev/null 2>/dev/null || true
-    fi
-    rm -rf "$NDK_STAGE"
+rm -f "$MAGISK_APK.tmp"
+if [ "$magisk_ok" != 1 ]; then
+    echo "E: could not stage a valid Magisk APK (see above)." >&2
+    echo "E: The flashable zip references addons/Magisk.apk unconditionally," >&2
+    echo "E: so aborting here rather than wasting a full compile on a broken zip." >&2
+    exit 1
 fi
 
 echo "I: addons staged at $ADDON_STAGE"

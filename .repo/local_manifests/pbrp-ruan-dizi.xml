@@ -2,38 +2,32 @@
 
 <!-- ========================================================================
      Local manifest for Pitch Black Recovery on Redmi Pad Pro (dizi / ruan).
-     
+
      Usage:
        repo init -u https://github.com/PitchBlackRecoveryProject/manifest_pb.git -b android-12.1
-       cp .repo/local_manifests/pbrp-ruan-dizi.xml .repo/local_manifests/
        repo sync -c -j4   # add force-sync flag when re-syncing
-       
+
+     This file lives in .repo/local_manifests/ in this repo; repo init
+     preserves local_manifests, so it is picked up automatically.
+
      The unified device tree (device/xiaomi/ruan_dizi) is committed in this
      repo and is NOT redeclared here. Everything below are the external device
      sources listed by the maintainer.
-     
-     NOTE: device/xiaomi/ruan, vendor/xiaomi/ruan, kernel/xiaomi/ruan-6.6 and
-     kernel/xiaomi/ruan-toffee are NOT synced here because their LineageOS
-     *.bp / Android.bp files conflict with PBRP's Soong build system. They are
-     cloned on-demand by scripts/fetch-prebuilts.sh to a temp location so only
-     the prebuilt kernel/modules/firmware are staged into the device tree.
+
+     NOTE: vendor/xiaomi/ruan, device/xiaomi/ruan and the kernel trees are
+     NOT synced here because their LineageOS *.bp / Android.bp files conflict
+     with PBRP's Soong build system. The vendor blobs are cloned on-demand
+     by scripts/fetch-prebuilts.sh to a temp location so only the firmware
+     and modules are staged into the device tree.
      ======================================================================== -->
 
 <manifest>
   <remote name="noble6" fetch="https://github.com/noble6/" />
-  <remote name="isiddharthsarkar" fetch="https://github.com/isiddharthsarkar/" />
 
   <!-- Stock vendor_dlkm modules, dtbo + prebuilt 6.6 Image/dtb fallback -->
   <project path="device/xiaomi/ruan-kernel"
            name="device_xiaomi_ruan-kernel-6.6"
            remote="noble6"
            revision="axion"
-           clone-depth="1" />
-
-  <!-- isiddharthsarkar device/recovery sources (Orangefox-Ruan-Dizi) -->
-  <project path="device/xiaomi/ruan-dizi-ofx"
-           name="Orangefox-Ruan-Dizi"
-           remote="isiddharthsarkar"
-           revision="main"
            clone-depth="1" />
 </manifest>

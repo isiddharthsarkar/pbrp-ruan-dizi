@@ -6,6 +6,11 @@
 
 # Pitch Black Recovery settings shared by ruan (5G) and dizi (WiFi).
 
+# Standard PBRP/Omni product structure: the product makefile inherits the
+# device makefile (which inherits vendor/pb/config/common.mk), then sets
+# the product identity below.
+$(call inherit-product, device/xiaomi/ruan_dizi/device.mk)
+
 # ---------------------------------------------------------------------------
 # Product identity (unified ruan_dizi product; overridden by the ruan/dizi
 # alias products below)

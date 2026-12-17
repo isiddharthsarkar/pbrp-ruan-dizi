@@ -14,7 +14,8 @@ variants.
 | **Recovery** | Pitch Black Recovery (PBRP), OmniROM base |
 | **Kernel** | Linux 6.6 ([noble6/kernel_xiaomi_ruan-6.6](https://github.com/noble6/kernel_xiaomi_ruan-6.6)) · toffee variant ([toffee_kernel_xiaomi_ruan](https://github.com/noble6/toffee_kernel_xiaomi_ruan)) |
 | **Device trees** | [device_xiaomi_ruan-6.6](https://github.com/noble6/device_xiaomi_ruan-6.6) · [device_xiaomi_ruan-kernel-6.6](https://github.com/noble6/device_xiaomi_ruan-kernel-6.6) · [vendor_xiaomi_ruan-6.6](https://github.com/noble6/vendor_xiaomi_ruan-6.6) |
-| **Recovery base** | [Orangefox-Ruan-Dizi](https://github.com/isiddharthsarkar/Orangefox-Ruan-Dizi) (hardware/display/crypto config) · [Clyra-Flip](https://github.com/isiddharthsarkar/Clyra-Flip) (alternate kernel/tooling reference) |
+| **Recovery** | PitchBlack Recovery Project ([manifest_pb](https://github.com/PitchBlackRecoveryProject/manifest_pb), `android-12.1` = PBRP 4.0) |
+| **Kernel reference** | [Clyra-Flip](https://github.com/isiddharthsarkar/Clyra-Flip) (alternate kernel/tooling reference) |
 
 ## Unified RUAN / DIZI support
 
@@ -35,14 +36,23 @@ lunch pbrp_dizi-eng          # alias — same image, dizi identity
 
 ## Device sources used
 
-These are synced via `.repo/local_manifests/pbrp-ruan-dizi.xml`:
+Synced via `.repo/local_manifests/pbrp-ruan-dizi.xml`:
 
-- `kernel/xiaomi/ruan-6.6` → https://github.com/noble6/kernel_xiaomi_ruan-6.6 (branch `axion`)
-- `vendor/xiaomi/ruan` → https://github.com/noble6/vendor_xiaomi_ruan-6.6 (branch `axion`)
-- `device/xiaomi/ruan` → https://github.com/noble6/device_xiaomi_ruan-6.6 (branch `axion`)
-- `device/xiaomi/ruan-kernel` → https://github.com/noble6/device_xiaomi_ruan-kernel-6.6 (branch `axion`)
-- `kernel/xiaomi/ruan-toffee` → https://github.com/noble6/toffee_kernel_xiaomi_ruan (branch `main`)
-- `device/xiaomi/ruan-dizi-ofx` → https://github.com/isiddharthsarkar/Orangefox-Ruan-Dizi (branch `main`)
+- `device/xiaomi/ruan-kernel` → https://github.com/noble6/device_xiaomi_ruan-kernel-6.6 (branch `axion`, prebuilt 6.6 kernel Image/dtbo)
+
+Cloned on-demand to a temp directory by `scripts/fetch-prebuilts.sh`
+(never synced into the tree — their LineageOS `*.bp` files conflict with
+PBRP's Soong build):
+
+- `vendor_xiaomi_ruan-6.6` → https://github.com/noble6/vendor_xiaomi_ruan-6.6 (branch `axion`, vendor firmware/modules)
+
+Upstream references for the prebuilt kernel and hardware config (not cloned
+or synced; the built kernel Image ships in the ruan-kernel tree above):
+
+- https://github.com/noble6/kernel_xiaomi_ruan-6.6 (branch `axion`)
+- https://github.com/noble6/toffee_kernel_xiaomi_ruan (branch `main`)
+- https://github.com/noble6/device_xiaomi_ruan-6.6 (branch `axion`)
+- https://github.com/isiddharthsarkar/Clyra-Flip (alternate kernel reference)
 
 The unified device tree lives at `device/xiaomi/ruan_dizi/` in this repo.
 
@@ -50,34 +60,38 @@ The unified device tree lives at `device/xiaomi/ruan_dizi/` in this repo.
 
 ### Requirements (Linux build host)
 ```
-repo, openjdk-17-jdk, git, clang, ccache, bison, flex, build-essential,
+repo, openjdk-17-jdk, git, clang, bison, flex, build-essential,
 zip, zlib1g-dev, libncurses5-dev, libxml2-utils, xsltproc, python3
 ```
+(Do not enable ccache: the Android Soong build system explicitly
+disallows it in the compiler PATH and the build fails if it is used.)
 
 ### Steps
 ```bash
-# 1. Initialize the PBRP manifest (android-12.1 is the validated line)
+# 1. Initialize the PBRP manifest (android-12.1 = PBRP 4.x)
+#    The local manifest in .repo/local_manifests/ of this repo is preserved
+#    by repo init and picked up automatically -- do not copy it onto itself.
 repo init -u https://github.com/PitchBlackRecoveryProject/manifest_pb.git -b android-12.1 --depth=1
 
-# 2. Install this tree's local manifest (kernel/vendor/device sources)
-cp .repo/local_manifests/pbrp-ruan-dizi.xml .repo/local_manifests/
-
-# 3. Sync all sources (uses -j4)
+# 2. Sync all sources (uses -j4)
 repo sync -c -j4 --force-sync --no-clone-bundle --no-tags
 
-# 4. Stage kernel/modules/firmware prebuilts into the device tree
+# 3. Stage kernel/modules/firmware prebuilts + download Magisk.apk
+#    into the device tree
 bash scripts/fetch-prebuilts.sh
 
-# 5. Environment + lunch
+# 4. Environment + lunch
 source build/envsetup.sh
 lunch pbrp_ruan_dizi-eng
 
-# 6. Build with clang at -j4 (as requested)
+# 5. Build with clang at -j4 (as requested)
 mka recoveryimage -j4
 ```
 
-The recovery image is produced at `out/recovery.image` (or `out/recovery.img`
-depending on the PBRP branch) and can be flashed to the recovery partition.
+The recovery image is produced at
+`out/target/product/ruan_dizi/recovery.img` and can be flashed to the
+recovery partition. Use `scripts/package-pbrp-zip.sh` to bundle it with
+all addons into the flashable zip.
 
 ### CI / GitHub Actions
 
@@ -163,14 +177,11 @@ parses the manifest XML and workflow YAML, and shellchecks the scripts.
 
 - Addons bundled in the flashable zip (flashed automatically when you flash
   the zip — no need to flash each one separately):
+  - **Remove Lockscreen** — removes lockscreen password/PIN/pattern (bundled script)
   - **Magisk** — root access (Magisk.apk installed to /data/magisk.apk)
-  - **Disable Force Encrypt** — disables forced encryption on /data
   - **ADB Enabler** — enables ADB debugging in recovery
-  - **BusyBox** — standard Unix tools installed to /tmp/busybox
-  - **Lagfix / Trim** — runs fstrim on /data and /cache
-  - **Remove Lockscreen** — removes lockscreen password/PIN/pattern
-  - **NDK Tools** — recovery utilities (fstrim, buffff, e2fsck)
-  - **init.d support** — enables /system/etc/init.d
+  - **Disable Force Encrypt** — patches fstab to disable forced encryption on /data
+  - **Lagfix / Trim** — runs the recovery's fstrim on /data and /cache
 
 - Individual addon updater-scripts are also kept in
   `device/xiaomi/ruan_dizi/recovery/addons/<addon_name>/` for reference or

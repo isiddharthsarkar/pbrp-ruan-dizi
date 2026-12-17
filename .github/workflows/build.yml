@@ -136,8 +136,10 @@ jobs:
         run: |
           # OUT is out/target/product/<device> in the Android build system
           # (set by envsetup.sh during lunch), but each workflow step runs in
-          # a separate bash process, so set it here explicitly.
-          OUT="${GITHUB_WORKSPACE}/out/target/product/ruan_dizi"
+          # a separate bash process, so set it here explicitly. $DEVICE is
+          # the workflow env codename (ruan_dizi/ruan/dizi) matching the
+          # lunch product's PRODUCT_DEVICE, hence the out directory name.
+          OUT="${GITHUB_WORKSPACE}/out/target/product/${DEVICE}"
           mkdir -p artifacts
           # PBRP branches name the recovery output either recovery.img or recovery.image.
           IMG_SRC=""
@@ -181,5 +183,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.package.outputs.artifact_name }}
-          path: artifacts/${ZIP_NAME}
+          path: ${{ steps.package.outputs.artifact_zip }}
           retention-days: 14

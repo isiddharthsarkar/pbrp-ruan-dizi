@@ -1,32 +1,27 @@
 # PBRP Addons for Redmi Pad Pro (ruan_dizi)
 
-The following addons are available in `device/xiaomi/ruan_dizi/recovery/addons/`
-and can be flashed from within PBRP's **Addons** menu:
+All addons below are **bundled into the single flashable zip**
+(`PBRP-<device>-4.0-<date>-<time>-UNOFFICIAL.zip`) and are flashed
+automatically when you flash that zip — you do not flash them one by one.
+The per-addon directories below hold the reference `updater-script` for
+each addon (also usable as standalone zips).
 
-| Addon | Path | Description |
-|-------|------|-------------|
-| **Magisk** | `recovery/addons/Magisk/` | Installs Magisk APK to `/data/magisk.apk` for root access. Install the APK from your file manager after flashing. |
-| **Disable Force Encrypt** | `recovery/addons/Disable_ForceEncrypt/` | Disables forced encryption on `/data` so custom ROMs can boot without encryption issues. |
-| **ADB Enabler** | `recovery/addons/Adb_Enabler/` | Enables ADB in recovery by setting `persist.service.adb.enable`, `ro.debuggable`, and related properties. |
-| **Lagfix / Trim** | `recovery/addons/Lagfix/` | Runs `fstrim` on `/data` and `/cache` to reclaim unused blocks and improve storage performance. |
-| **Remove Lockscreen** | `recovery/addons/Remove_Lockscreen/` | Removes the lockscreen password/PIN/pattern from the current system. |
-| **NDK Tools** | `recovery/addons/NDK_Tools/` | Installs useful NDK/recovery utilities (`fstrim`, `buffff`, `e2fsck`, etc.) to `/tmp/`. |
+| Addon | Directory | Bundled action |
+|-------|-----------|----------------|
+| **Remove Lockscreen** | `Remove_Lockscreen/` | Runs the bundled `remove_lockscreen_pass.sh` (from `recovery/root/system/bin/`) to clear lockscreen credentials in `/data/system`. |
+| **Magisk** | `Magisk/` | Copies `Magisk.apk` (staged by `scripts/fetch-prebuilts.sh`) to `/data/magisk.apk`. Install it from your file manager. |
+| **ADB Enabler** | `Adb_Enabler/` | Sets ADB/debuggable properties for recovery debugging. |
+| **Disable Force Encrypt** | `Disable_ForceEncrypt/` | Patches `/etc/recovery.fstab` with the recovery's toybox/busybox `sed` to strip the FBE v2 force-encrypt flags. |
+| **Lagfix / Trim** | `Lagfix/` | Runs the recovery's own `fstrim` on `/data` and `/cache`. |
 
-## Packaging Addons
+Notes:
 
-Each addon directory contains an `updater-script` (Android recovery update binary script).
-To package an addon into a flashable zip:
-
-```bash
-cd device/xiaomi/ruan_dizi/recovery/addons/<addon_name>
-zip -r <addon_name>.zip META-INF/  # if META-INF exists
-# or:
-zip -r <addon_name>.zip updater-script
-```
-
-PBRP's Addons menu can flash these zips directly from recovery.
-
-## Main Recovery Flasher
-
-`recovery/addons/updater-script` — flashes the main `recovery.img` to the recovery
-partition. This is used by the build's flashable zip (`PBRP-<device>-4.0-...-UNOFFICIAL.zip`).
+- The bundled `updater-script` (`recovery/addons/updater-script`) flashes
+  `recovery.img` first, then applies every addon above in one flash.
+- No BusyBox binary or host "NDK tools" tarball is bundled: busybox.net
+  publishes no aarch64 build at the previously used URL, host tools are
+  x86_64 and cannot run on the arm64 device, and every recovery already
+  ships toybox/busybox/fstrim.
+- `scripts/package-pbrp-zip.sh` fails the packaging step if
+  `addons/Magisk.apk` is missing, because the updater-script extracts it
+  unconditionally (`package_extract_file` would abort the flash).

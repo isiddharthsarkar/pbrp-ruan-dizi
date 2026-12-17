@@ -9,10 +9,10 @@ ui_print("**************************************************************");
 ui_print(" ");
 
 ui_print(" Running fstrim on /data...");
-run_program("/sbin/fstrim", "-v", "/data")
+run_program("/system/bin/fstrim", "-v", "/data") || run_program("/sbin/fstrim", "-v", "/data") || run_program("/system/bin/toybox", "fstrim", "-v", "/data") || ui_print(" fstrim on /data skipped (fstrim not found)");
 
 ui_print(" Running fstrim on /cache...");
-run_program("/sbin/fstrim", "-v", "/cache")
+run_program("/system/bin/fstrim", "-v", "/cache") || run_program("/sbin/fstrim", "-v", "/cache") || run_program("/system/bin/toybox", "fstrim", "-v", "/cache") || ui_print(" fstrim on /cache skipped (fstrim not found)");
 
 ui_print(" ");
 ui_print("**************************************************************");

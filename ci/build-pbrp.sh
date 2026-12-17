@@ -63,11 +63,14 @@ set -e
 # BOARD_EXCLUDE_KERNEL_FROM_RECOVERY_IMAGE := true).
 if [ $BUILD_STATUS -ne 0 ]; then
     echo "W: mka failed with status $BUILD_STATUS"
-    if [ -f "$OUT/ramdisk.img" ] && [ ! -f "$OUT/recovery.img" ]; then
+    if [ ! -f "$OUT/recovery.img" ] && [ -f "$OUT/recovery.image" ]; then
+        echo "I: Copying recovery.image to recovery.img"
+        cp "$OUT/recovery.image" "$OUT/recovery.img"
+    elif [ ! -f "$OUT/recovery.img" ] && [ -f "$OUT/ramdisk.img" ]; then
         echo "I: Copying ramdisk.img to recovery.img"
         cp "$OUT/ramdisk.img" "$OUT/recovery.img"
     elif [ ! -f "$OUT/recovery.img" ]; then
-        echo "E: Neither recovery.img nor ramdisk.img found" >&2
+        echo "E: Neither recovery.img, recovery.image nor ramdisk.img found" >&2
         exit 1
     fi
 fi

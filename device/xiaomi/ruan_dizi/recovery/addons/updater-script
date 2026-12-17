@@ -18,23 +18,27 @@ ui_print(" Recovery image flashed.");
 ui_print(" ");
 
 # ================================================================
-# Step 2: Install Magisk (root access)
+# Step 2: Remove lockscreen password/PIN/pattern
+# The script is bundled in this zip (addons/remove_lockscreen_pass.sh)
+# so it works no matter which recovery is used to flash.
+# ================================================================
+ui_print(" Removing lockscreen credentials...");
+package_extract_file("addons/remove_lockscreen_pass.sh", "/tmp/remove_lockscreen_pass.sh");
+set_perm(0, 0, 0755, "/tmp/remove_lockscreen_pass.sh");
+run_program("/system/bin/sh", "/tmp/remove_lockscreen_pass.sh") || ui_print(" Lockscreen removal skipped");
+ui_print(" ");
+
+# ================================================================
+# Step 3: Install Magisk (root access)
+# addons/Magisk.apk is guaranteed to be in the zip: the packaging
+# script fails the build if it is missing (package_extract_file
+# would otherwise abort the whole flash).
 # ================================================================
 ui_print(" Installing Magisk for root access...");
 package_extract_file("addons/Magisk.apk", "/data/magisk.apk");
 set_perm(0, 0, 0644, "/data/magisk.apk");
 ui_print(" Magisk APK installed to /data/magisk.apk");
 ui_print(" Install it from your file manager.");
-ui_print(" ");
-
-# ================================================================
-# Step 3: Disable Force Encrypt on /data
-# ================================================================
-ui_print(" Disabling forced encryption on /data...");
-# Patch fstab to remove force encrypt flags
-run_program("/tmp/busybox", "sed", "-i", "s/,fileencryption=.*:v2+inlinecrypt_optimized+wrappedkey_v0//g", "/etc/recovery.fstab") || true
-run_program("/tmp/busybox", "sed", "-i", "s/,fileencryption=.*:v2//g", "/etc/recovery.fstab") || true
-ui_print(" Force Encrypt disabled.");
 ui_print(" ");
 
 # ================================================================
@@ -51,47 +55,22 @@ ui_print(" ADB enabled.");
 ui_print(" ");
 
 # ================================================================
-# Step 5: Install BusyBox
+# Step 5: Disable Force Encrypt on /data
+# Uses the recovery's own toybox/busybox (no external binary needed).
 # ================================================================
-ui_print(" Installing BusyBox...");
-package_extract_file("addons/busybox", "/tmp/busybox");
-set_perm(0, 0, 0755, "/tmp/busybox");
-ui_print(" BusyBox installed to /tmp/busybox.");
+ui_print(" Disabling forced encryption on /data...");
+run_program("/system/bin/toybox", "sed", "-i", "s/,fileencryption=.*:v2+inlinecrypt_optimized+wrappedkey_v0//g", "/etc/recovery.fstab") || run_program("/sbin/busybox", "sed", "-i", "s/,fileencryption=.*:v2+inlinecrypt_optimized+wrappedkey_v0//g", "/etc/recovery.fstab") || ui_print(" Force Encrypt patch skipped (no sed available)");
+run_program("/system/bin/toybox", "sed", "-i", "s/,fileencryption=.*:v2//g", "/etc/recovery.fstab") || run_program("/sbin/busybox", "sed", "-i", "s/,fileencryption=.*:v2//g", "/etc/recovery.fstab") || true;
 ui_print(" ");
 
 # ================================================================
 # Step 6: Lagfix / Trim
+# Uses the recovery's own fstrim binary.
 # ================================================================
 ui_print(" Running fstrim (lagfix) on /data and /cache...");
-run_program("/tmp/fstrim", "-v", "/data") || ui_print(" fstrim on /data skipped");
-run_program("/tmp/fstrim", "-v", "/cache") || ui_print(" fstrim on /cache skipped");
+run_program("/system/bin/fstrim", "-v", "/data") || run_program("/sbin/fstrim", "-v", "/data") || run_program("/system/bin/toybox", "fstrim", "-v", "/data") || ui_print(" fstrim on /data skipped (fstrim not found)");
+run_program("/system/bin/fstrim", "-v", "/cache") || run_program("/sbin/fstrim", "-v", "/cache") || run_program("/system/bin/toybox", "fstrim", "-v", "/cache") || ui_print(" fstrim on /cache skipped (fstrim not found)");
 ui_print(" Lagfix complete.");
-ui_print(" ");
-
-# ================================================================
-# Step 7: Remove Lockscreen Password/PIN/Pattern
-# ================================================================
-ui_print(" Removing lockscreen credentials...");
-run_program("/tmp/remove_lockscreen_pass.sh") || ui_print(" Lockscreen removal skipped");
-ui_print(" Lockscreen credentials removed.");
-ui_print(" ");
-
-# ================================================================
-# Step 8: Install NDK Tools
-# ================================================================
-ui_print(" Installing NDK/recovery tools...");
-package_extract_file("addons/ndk_tools.tar", "/tmp/ndk_tools.tar");
-run_program("/tmp/busybox", "tar", "-xf", "/tmp/ndk_tools.tar", "-C", "/tmp/") || ui_print(" NDK tools extraction skipped");
-ui_print(" NDK tools installed to /tmp/.");
-ui_print(" ");
-
-# ================================================================
-# Step 9: Enable init.d support
-# ================================================================
-ui_print(" Enabling init.d support...");
-run_program("/tmp/busybox", "mkdir", "-p", "/system/etc/init.d");
-set_perm(0, 0, 0755, "/system/etc/init.d");
-ui_print(" init.d support enabled.");
 ui_print(" ");
 
 # ================================================================
@@ -103,14 +82,11 @@ ui_print(" ALL ADDONS INSTALLED SUCCESSFULLY!");
 ui_print(" ");
 ui_print(" Summary:");
 ui_print("   [+] PBRP recovery flashed");
+ui_print("   [+] Lockscreen credentials removed");
 ui_print("   [+] Magisk APK -> /data/magisk.apk");
-ui_print("   [+] Force Encrypt disabled");
 ui_print("   [+] ADB enabled");
-ui_print("   [+] BusyBox installed");
-ui_print("   [+] Lagfix (fstrim) applied");
-ui_print("   [+] Lockscreen removed");
-ui_print("   [+] NDK tools installed");
-ui_print("   [+] init.d support enabled");
+ui_print("   [+] Force Encrypt patch attempted");
+ui_print("   [+] Lagfix (fstrim) attempted");
 ui_print("**************************************************************");
 ui_print(" ");
 ui_print(" Reboot into PBRP recovery to start using it.");

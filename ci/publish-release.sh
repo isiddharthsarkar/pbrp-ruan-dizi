@@ -18,10 +18,15 @@ PRERELEASE="${PRERELEASE:-true}"
 GENERATE_NOTES="${GENERATE_NOTES:-true}"
 RECREATE="${RECREATE:-false}"
 
-# Find the recovery image (secondary asset).
-IMG="$(ls "$IMG_DIR"/*.img 2>/dev/null | head -n 1 || true)"
-# Collect all zip files (main flashable zip + addon zips).
-ZIPS=($(ls "$IMG_DIR"/*.zip 2>/dev/null || true))
+# Find the recovery image (secondary asset). Use globs (not `ls` parsing)
+# so filenames with spaces cannot break the checks; nullglob makes the
+# arrays empty instead of literal when nothing matches.
+shopt -s nullglob
+IMGS=("$IMG_DIR"/*.img)
+IMG="${IMGS[0]:-}"
+# Collect all zip files (the single bundled flashable zip, plus any extras).
+ZIPS=("$IMG_DIR"/*.zip)
+shopt -u nullglob
 [ ${#ZIPS[@]} -gt 0 ] || { echo "E: no .zip artifact in $IMG_DIR" >&2; exit 1; }
 
 # Build the gh release create command.

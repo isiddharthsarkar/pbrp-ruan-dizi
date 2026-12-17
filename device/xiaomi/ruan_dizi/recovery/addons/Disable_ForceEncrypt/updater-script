@@ -8,12 +8,13 @@ ui_print("**************************************************************");
 ui_print(" ");
 
 ui_print(" Patching fstab to disable force encrypt...");
-# Disable force encrypt by patching the fstab entries
-# The stock fstab uses fileencryption=...:v2+inlinecrypt_optimized+wrappedkey_v0
-# We replace it with plain encryption to disable FBE
+# The stock fstab uses fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized+wrappedkey_v0
+# Strip the FBE v2 force-encrypt flags using the recovery's own tools.
+run_program("/system/bin/toybox", "sed", "-i", "s/,fileencryption=.*:v2+inlinecrypt_optimized+wrappedkey_v0//g", "/etc/recovery.fstab") || run_program("/sbin/busybox", "sed", "-i", "s/,fileencryption=.*:v2+inlinecrypt_optimized+wrappedkey_v0//g", "/etc/recovery.fstab") || ui_print(" Force Encrypt patch skipped (no sed available)");
+run_program("/system/bin/toybox", "sed", "-i", "s/,fileencryption=.*:v2//g", "/etc/recovery.fstab") || run_program("/sbin/busybox", "sed", "-i", "s/,fileencryption=.*:v2//g", "/etc/recovery.fstab") || true;
 
 ui_print(" ");
 ui_print("**************************************************************");
-ui_print(" Force Encrypt disabled!");
+ui_print(" Force Encrypt patch applied (if sed was available)!");
 ui_print(" Reboot to system.");
 ui_print("**************************************************************");

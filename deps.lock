@@ -3,17 +3,15 @@
 # Format (space separated):   <name> <git-sha> <project-path>
 #
 # These are the source repos listed for this build:
-#   https://github.com/isiddharthsarkar/Orangefox-Ruan-Dizi   (device/recovery base)
+#   https://github.com/noble6/kernel_xiaomi_ruan-6.6          (Linux 6.6 kernel, upstream)
+#   https://github.com/noble6/device_xiaomi_ruan-6.6          (device tree, upstream reference)
+#   https://github.com/noble6/device_xiaomi_ruan-kernel-6.6   (kernel prebuilts/dtbo)   -> device/xiaomi/ruan-kernel   (axion) [synced]
+#   https://github.com/noble6/vendor_xiaomi_ruan-6.6          (vendor blobs)            -> cloned on-demand to temp by fetch-prebuilts.sh (axion)
+#   https://github.com/noble6/toffee_kernel_xiaomi_ruan       (toffee 6.6 kernel, upstream)
 #   https://github.com/isiddharthsarkar/Clyra-Flip            (alternate kernel/tooling reference)
-#   https://github.com/noble6/kernel_xiaomi_ruan-6.6          (Linux 6.6 kernel)        -> kernel/xiaomi/ruan-6.6       (axion)
-#   https://github.com/noble6/device_xiaomi_ruan-6.6          (device tree)             -> device/xiaomi/ruan          (axion)
-#   https://github.com/noble6/device_xiaomi_ruan-kernel-6.6   (kernel prebuilts/dtbo)   -> device/xiaomi/ruan-kernel   (axion)
-#   https://github.com/noble6/vendor_xiaomi_ruan-6.6          (vendor blobs)            -> vendor/xiaomi/ruan          (axion)
-#   https://github.com/noble6/toffee_kernel_xiaomi_ruan       (toffee 6.6 kernel)       -> kernel/xiaomi/ruan-toffee   (main)
 #
 # Pin the exact SHAs with scripts/record-deps.sh once the tree is synced, e.g.:
 #
-#   pbrp-sync <sha>  device/xiaomi/ruan-dizi-ofx
 #   noble6-kernel-6.6 <sha>  kernel/xiaomi/ruan-6.6
 #   noble6-vendor <sha>      vendor/xiaomi/ruan
 #   noble6-device <sha>      device/xiaomi/ruan
@@ -21,4 +19,4 @@
 #   toffee-kernel <sha>      kernel/xiaomi/ruan-toffee
 #
 # Until pinned, local_manifests/pbrp-ruan-dizi.xml tracks the branch tips
-# (axion for noble6, main for toffee, main for Orangefox-Ruan-Dizi).
+# (axion for noble6, main for toffee).

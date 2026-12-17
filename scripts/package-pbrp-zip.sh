@@ -11,7 +11,7 @@
 #   META-INF/com/google/android/updater-script  (flashes recovery.img + all addons)
 #   recovery.img                                (the recovery image)
 #   addons/Magisk.apk                           (Magisk root APK)
-#   addons/ndk_tools.tar                        (NDK/recovery tools)
+#   addons/remove_lockscreen_pass.sh            (bundled lockscreen-removal script)
 #
 # When flashed, the updater-script installs recovery + all addons in one go.
 #
@@ -32,15 +32,20 @@ if [ ! -f "$RECOVERY_IMG" ]; then
     exit 1
 fi
 
+# Resolve the output path to an absolute path BEFORE cd'ing into the
+# staging directory below. Callers pass a relative path such as
+# artifacts/PBRP-....zip; after `cd "$STAGE"` a relative OUTPUT_ZIP would
+# point inside the temp staging dir and the finished zip would be deleted
+# by the EXIT trap instead of landing in the caller's directory.
+case "$OUTPUT_ZIP" in
+    /*) ;;
+    *) OUTPUT_ZIP="$PWD/$OUTPUT_ZIP" ;;
+esac
+mkdir -p "$(dirname "$OUTPUT_ZIP")"
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEV="$ROOT/device/xiaomi/ruan_dizi"
 ADDONS_DIR="$DEV/recovery/addons"
-
-# PBRP version (android-12.1 branch = PBRP 4.0)
-PBRP_VERSION="${PBRP_VERSION:-4.0}"
-PBRP_DEVICE="${PBRP_DEVICE:-RUAN-DIZI}"
-PBRP_BUILD_TYPE="${PBRP_BUILD_TYPE:-UNOFFICIAL}"
-BUILD_TIME="${PBRP_BUILD_TIME:-$(date +%Y%m%d_%H%M%S)}"
 
 # Build temp staging directory
 STAGE="$(mktemp -d)"
@@ -57,31 +62,34 @@ cp "$ADDONS_DIR/updater-script" "$META_DIR/updater-script"
 # Copy recovery image
 cp "$RECOVERY_IMG" "$STAGE/recovery.img"
 
-# Copy addon files referenced by the updater-script (only if they exist).
-if [ -f "$ADDONS_DIR/Magisk.apk" ]; then
-    cp "$ADDONS_DIR/Magisk.apk" "$ADDON_STAGE/Magisk.apk"
-    echo "I: Included Magisk.apk in flashable zip"
+# Copy addon files referenced by the updater-script.
+# The updater-script extracts addons/Magisk.apk unconditionally via
+# package_extract_file(), which ABORTS the whole flash if the file is
+# missing from the zip -- so a missing Magisk.apk must fail packaging
+# here, not silently produce an unflashable zip. (fetch-prebuilts.sh
+# stages it and already fails loudly if the download fails.)
+if [ ! -f "$ADDONS_DIR/Magisk.apk" ]; then
+    echo "E: $ADDONS_DIR/Magisk.apk not found." >&2
+    echo "E: Run scripts/fetch-prebuilts.sh first (it downloads Magisk.apk)." >&2
+    exit 1
 fi
-if [ -f "$ADDONS_DIR/busybox" ]; then
-    cp "$ADDONS_DIR/busybox" "$ADDON_STAGE/busybox"
-    echo "I: Included busybox in flashable zip"
-fi
-if [ -f "$ADDONS_DIR/ndk_tools.tar" ]; then
-    cp "$ADDONS_DIR/ndk_tools.tar" "$ADDON_STAGE/ndk_tools.tar"
-    echo "I: Included ndk_tools.tar in flashable zip"
-fi
+cp "$ADDONS_DIR/Magisk.apk" "$ADDON_STAGE/Magisk.apk"
+echo "I: Included Magisk.apk in flashable zip"
 
-# Only include addons/ directory if it has files.
-if [ -n "$(ls -A "$ADDON_STAGE" 2>/dev/null)" ]; then
-    ADDONS_ARG="addons/"
-else
-    ADDONS_ARG=""
+# Bundle the lockscreen-removal script from the device tree so the bundled
+# updater-script can run it from /tmp regardless of which recovery is used
+# to flash the zip (the script does not exist in a stock/other recovery).
+LOCKSCREEN_SRC="$DEV/recovery/root/system/bin/remove-lockscreen-pass.sh"
+if [ ! -f "$LOCKSCREEN_SRC" ]; then
+    echo "E: lockscreen script not found: $LOCKSCREEN_SRC" >&2
+    exit 1
 fi
+cp "$LOCKSCREEN_SRC" "$ADDON_STAGE/remove_lockscreen_pass.sh"
+echo "I: Included remove_lockscreen_pass.sh in flashable zip"
 
-# Package the zip
-# shellcheck disable=SC2086
+# Package the zip (OUTPUT_ZIP was made absolute above, before the cd).
 cd "$STAGE"
-zip -r "$OUTPUT_ZIP" META-INF recovery.img $ADDONS_ARG
+zip -r "$OUTPUT_ZIP" META-INF recovery.img addons/
 
 echo "I: Packaged flashable zip (with all addons bundled): $OUTPUT_ZIP"
 ls -la "$OUTPUT_ZIP"

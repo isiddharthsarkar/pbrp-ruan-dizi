@@ -31,8 +31,11 @@ jobs:
             device/xiaomi/ruan_dizi/system.prop \
             device/xiaomi/ruan_dizi/vendor.prop \
             .repo/local_manifests/pbrp-ruan-dizi.xml \
-            ci/build-pbrp.sh ci/config.sh scripts/fetch-prebuilts.sh \
-            .github/workflows/build.yml; do
+            ci/build-pbrp.sh ci/config.sh ci/publish-release.sh \
+            scripts/fetch-prebuilts.sh scripts/package-pbrp-zip.sh \
+            device/xiaomi/ruan_dizi/recovery/addons/updater-script \
+            .github/workflows/build.yml \
+            .github/workflows/publish-release.yml; do
             [ -f "$f" ] || { echo "E: missing $f" >&2; exit 1; }
             echo "ok $f"
           done

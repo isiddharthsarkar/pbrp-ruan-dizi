@@ -46,15 +46,18 @@ PRODUCT_COPY_FILES += \
 
 # Device kernel modules, touch firmware and other blobs staged by
 # scripts/fetch-prebuilts.sh. Modules are kept per kernel version
-# (vendor/lib/modules/<major.minor>) so 5.10 and 6.6 sets can coexist.
-# Only added when the staging area is populated, so lunch still works on a
-# fresh clone.
-RUAN_STAGED_FILES := \
-    $(wildcard $(DEVICE_PATH)/prebuilt/vendor/firmware/*) \
-    $(wildcard $(DEVICE_PATH)/prebuilt/vendor/lib/modules/*/*.ko)
-ifneq ($(strip $(RUAN_STAGED_FILES)),)
-PRODUCT_PACKAGES += ruan_modules
+# (vendor/lib/modules/<major.minor>) so 5.10 and 6.6 sets can coexist;
+# recovery loads the set matching the booted kernel and falls back to the
+# installed ROM's vendor_boot/vendor_dlkm ramdisks for anything else.
+# Copied directly into the recovery ramdisk -- there is no build module
+# for them (PRODUCT_PACKAGES += ruan_modules would fail the build with
+# "unknown module" whenever the staging area is populated).
+# Each copy is guarded so lunch still works on a fresh clone.
+ifneq ($(wildcard $(DEVICE_PATH)/prebuilt/vendor/lib/modules/*/*.ko),)
+PRODUCT_COPY_FILES += \
+    $(call find-copy-subdir-files,*,$(DEVICE_PATH)/prebuilt/vendor/lib/modules/,$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/modules/)
 endif
-
-# PBRP settings shared by dizi and ruan.
-$(call inherit-product, $(DEVICE_PATH)/pbrp_ruan_dizi.mk)
+ifneq ($(wildcard $(DEVICE_PATH)/prebuilt/vendor/firmware/*),)
+PRODUCT_COPY_FILES += \
+    $(call find-copy-subdir-files,*,$(DEVICE_PATH)/prebuilt/vendor/firmware/,$(TARGET_COPY_OUT_RECOVERY)/root/vendor/firmware/)
+endif
