@@ -46,10 +46,9 @@ jobs:
 
       - name: Check local manifest XML parses
         run: |
-          sudo apt-get update -y && sudo apt-get install -y python3-lxml
           python3 - <<'EOF'
-          from lxml import etree
-          etree.parse('.repo/local_manifests/pbrp-ruan-dizi.xml')
+          import xml.etree.ElementTree as ET
+          ET.parse('.repo/local_manifests/pbrp-ruan-dizi.xml')
           print('ok .repo/local_manifests/pbrp-ruan-dizi.xml')
           EOF
 
