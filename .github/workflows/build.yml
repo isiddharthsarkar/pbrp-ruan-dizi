@@ -165,11 +165,8 @@ jobs:
           cp "$IMG_SRC" "$IMG"
           ls -la "$IMG"
 
-          # Package flashable zip: PBRP-<device>-<version>-<date>-<time>-UNOFFICIAL.zip
+          # Package flashable zip (with all addons bundled): PBRP-<device>-<version>-<date>-<time>-UNOFFICIAL.zip
           bash scripts/package-pbrp-zip.sh "$IMG" "artifacts/${PBRP_ZIP_NAME}"
-
-          # Package all addons into flashable zips
-          bash scripts/package-addons-zips.sh artifacts
 
           echo "artifact_img=$IMG" >> "$GITHUB_OUTPUT"
           echo "artifact_zip=artifacts/${PBRP_ZIP_NAME}" >> "$GITHUB_OUTPUT"
@@ -184,9 +181,9 @@ jobs:
           path: artifacts/recovery.img
           retention-days: 14
 
-      - name: Upload flashable zip
+      - name: Upload flashable zip (with all addons bundled)
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.package.outputs.artifact_name }}
-          path: artifacts/*.zip
+          path: artifacts/${PBRP_ZIP_NAME}
           retention-days: 14

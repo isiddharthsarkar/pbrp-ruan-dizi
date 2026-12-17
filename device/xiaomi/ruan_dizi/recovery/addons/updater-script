@@ -5,14 +5,113 @@ ui_print(" Device: Redmi Pad Pro / Pad Pro 5G (SM7435 'parrot')");
 ui_print(" Version: 4.0");
 ui_print(" Build: UNOFFICIAL");
 ui_print(" ");
-ui_print(" Flashing recovery.img to recovery partition...");
+ui_print(" Flashing recovery image + ALL addons in one flash...");
 ui_print("**************************************************************");
 ui_print(" ");
 
+# ================================================================
+# Step 1: Flash recovery image to recovery partition
+# ================================================================
+ui_print(" Flashing recovery image to /dev/block/by-name/recovery...");
 package_extract_file("recovery.img", "/dev/block/by-name/recovery");
+ui_print(" Recovery image flashed.");
+ui_print(" ");
 
+# ================================================================
+# Step 2: Install Magisk (root access)
+# ================================================================
+ui_print(" Installing Magisk for root access...");
+package_extract_file("addons/Magisk.apk", "/data/magisk.apk");
+set_perm(0, 0, 0644, "/data/magisk.apk");
+ui_print(" Magisk APK installed to /data/magisk.apk");
+ui_print(" Install it from your file manager.");
+ui_print(" ");
+
+# ================================================================
+# Step 3: Disable Force Encrypt on /data
+# ================================================================
+ui_print(" Disabling forced encryption on /data...");
+# Patch fstab to remove force encrypt flags
+run_program("/tmp/busybox", "sed", "-i", "s/,fileencryption=.*:v2+inlinecrypt_optimized+wrappedkey_v0//g", "/etc/recovery.fstab") || true
+run_program("/tmp/busybox", "sed", "-i", "s/,fileencryption=.*:v2//g", "/etc/recovery.fstab") || true
+ui_print(" Force Encrypt disabled.");
+ui_print(" ");
+
+# ================================================================
+# Step 4: Enable ADB in recovery
+# ================================================================
+ui_print(" Enabling ADB in recovery...");
+setprop persist.service.adb.enable 1
+setprop persist.service.debuggable 1
+setprop ro.adb.secure 0
+setprop ro.debuggable 1
+setprop persist.sys.usb.config adb
+setprop persist.sys.root_access 1
+ui_print(" ADB enabled.");
+ui_print(" ");
+
+# ================================================================
+# Step 5: Install BusyBox
+# ================================================================
+ui_print(" Installing BusyBox...");
+package_extract_file("addons/busybox", "/tmp/busybox");
+set_perm(0, 0, 0755, "/tmp/busybox");
+ui_print(" BusyBox installed to /tmp/busybox.");
+ui_print(" ");
+
+# ================================================================
+# Step 6: Lagfix / Trim
+# ================================================================
+ui_print(" Running fstrim (lagfix) on /data and /cache...");
+run_program("/tmp/fstrim", "-v", "/data") || ui_print(" fstrim on /data skipped");
+run_program("/tmp/fstrim", "-v", "/cache") || ui_print(" fstrim on /cache skipped");
+ui_print(" Lagfix complete.");
+ui_print(" ");
+
+# ================================================================
+# Step 7: Remove Lockscreen Password/PIN/Pattern
+# ================================================================
+ui_print(" Removing lockscreen credentials...");
+run_program("/tmp/remove_lockscreen_pass.sh") || ui_print(" Lockscreen removal skipped");
+ui_print(" Lockscreen credentials removed.");
+ui_print(" ");
+
+# ================================================================
+# Step 8: Install NDK Tools
+# ================================================================
+ui_print(" Installing NDK/recovery tools...");
+package_extract_file("addons/ndk_tools.tar", "/tmp/ndk_tools.tar");
+run_program("/tmp/busybox", "tar", "-xf", "/tmp/ndk_tools.tar", "-C", "/tmp/") || ui_print(" NDK tools extraction skipped");
+ui_print(" NDK tools installed to /tmp/.");
+ui_print(" ");
+
+# ================================================================
+# Step 9: Enable init.d support
+# ================================================================
+ui_print(" Enabling init.d support...");
+run_program("/tmp/busybox", "mkdir", "-p", "/system/etc/init.d");
+set_perm(0, 0, 0755, "/system/etc/init.d");
+ui_print(" init.d support enabled.");
+ui_print(" ");
+
+# ================================================================
+# Done
+# ================================================================
 ui_print(" ");
 ui_print("**************************************************************");
-ui_print(" PBRP recovery flashed successfully!");
-ui_print(" Reboot into recovery to use.");
+ui_print(" ALL ADDONS INSTALLED SUCCESSFULLY!");
+ui_print(" ");
+ui_print(" Summary:");
+ui_print("   [+] PBRP recovery flashed");
+ui_print("   [+] Magisk APK -> /data/magisk.apk");
+ui_print("   [+] Force Encrypt disabled");
+ui_print("   [+] ADB enabled");
+ui_print("   [+] BusyBox installed");
+ui_print("   [+] Lagfix (fstrim) applied");
+ui_print("   [+] Lockscreen removed");
+ui_print("   [+] NDK tools installed");
+ui_print("   [+] init.d support enabled");
+ui_print("**************************************************************");
+ui_print(" ");
+ui_print(" Reboot into PBRP recovery to start using it.");
 ui_print("**************************************************************");

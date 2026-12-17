@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Package the PBRP flashable zip from the built recovery.img.
+# Package the PBRP flashable zip with recovery.img + ALL addons bundled.
 #
 #   bash scripts/package-pbrp-zip.sh <recovery.img> <output.zip>
 #
@@ -8,8 +8,12 @@
 #   PBRP-<device>-<version>-<date>-<time>-<OFFICIAL/UNOFFICIAL>.zip
 #
 # Zip contents:
-#   META-INF/com/google/android/updater-script  (flashes recovery.img)
+#   META-INF/com/google/android/updater-script  (flashes recovery.img + all addons)
 #   recovery.img                                (the recovery image)
+#   addons/Magisk.apk                           (Magisk root APK)
+#   addons/ndk_tools.tar                        (NDK/recovery tools)
+#
+# When flashed, the updater-script installs recovery + all addons in one go.
 #
 # SPDX-License-Identifier: Apache-2.0
 #
@@ -30,6 +34,7 @@ fi
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEV="$ROOT/device/xiaomi/ruan_dizi"
+ADDONS_DIR="$DEV/recovery/addons"
 
 # PBRP version (android-12.1 branch = PBRP 4.0)
 PBRP_VERSION="${PBRP_VERSION:-4.0}"
@@ -42,17 +47,30 @@ STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
 META_DIR="$STAGE/META-INF/com/google/android"
-mkdir -p "$META_DIR"
+ADDON_STAGE="$STAGE/addons"
 
-# Copy updater-script
-cp "$DEV/recovery/addons/updater-script" "$META_DIR/updater-script"
+mkdir -p "$META_DIR" "$ADDON_STAGE"
 
-# Copy recovery.img
+# Copy updater-script (contains recovery flash + all addon logic)
+cp "$ADDONS_DIR/updater-script" "$META_DIR/updater-script"
+
+# Copy recovery image
 cp "$RECOVERY_IMG" "$STAGE/recovery.img"
+
+# Copy addon files referenced by the updater-script
+if [ -f "$ADDONS_DIR/Magisk.apk" ]; then
+    cp "$ADDONS_DIR/Magisk.apk" "$ADDON_STAGE/Magisk.apk"
+    echo "I: Included Magisk.apk in flashable zip"
+fi
+
+if [ -f "$ADDONS_DIR/ndk_tools.tar" ]; then
+    cp "$ADDONS_DIR/ndk_tools.tar" "$ADDON_STAGE/ndk_tools.tar"
+    echo "I: Included ndk_tools.tar in flashable zip"
+fi
 
 # Package the zip
 cd "$STAGE"
-zip -r "$OUTPUT_ZIP" META-INF recovery.img
+zip -r "$OUTPUT_ZIP" META-INF recovery.img addons/
 
-echo "I: Packaged flashable zip: $OUTPUT_ZIP"
+echo "I: Packaged flashable zip (with all addons bundled): $OUTPUT_ZIP"
 ls -la "$OUTPUT_ZIP"

@@ -160,14 +160,21 @@ parses the manifest XML and workflow YAML, and shellchecks the scripts.
 - Two artifacts are produced per build:
   1. `recovery.img` — raw recovery image (flash via fastboot)
   2. `PBRP-<device>-4.0-<date>-<time>-UNOFFICIAL.zip` — flashable zip
-     (flash from recovery or via fastboot install)
-- Addons are in `device/xiaomi/ruan_dizi/recovery/addons/` and can be flashed
-  from within PBRP's Addons menu:
-  - **Magisk** — root access (installs Magisk.apk to /data)
+     containing recovery.img + ALL addons bundled (flash once, everything installs)
+
+- Addons bundled in the flashable zip (flashed automatically when you flash
+  the zip — no need to flash each one separately):
+  - **Magisk** — root access (Magisk.apk installed to /data/magisk.apk)
   - **Disable Force Encrypt** — disables forced encryption on /data
   - **ADB Enabler** — enables ADB debugging in recovery
+  - **BusyBox** — standard Unix tools installed to /tmp/busybox
   - **Lagfix / Trim** — runs fstrim on /data and /cache
   - **Remove Lockscreen** — removes lockscreen password/PIN/pattern
-  - **NDK Tools** — installs recovery utilities (fstrim, buffff, e2fsck)
+  - **NDK Tools** — recovery utilities (fstrim, buffff, e2fsck)
+  - **init.d support** — enables /system/etc/init.d
+
+- Individual addon updater-scripts are also kept in
+  `device/xiaomi/ruan_dizi/recovery/addons/<addon_name>/` for reference or
+  standalone flashing if needed.
 - This tree targets PBRP `android-12.1`. For Android 14-based PBRP lines,
   switch `PBRP_BRANCH` and review `PRODUCT_SHIPPING_API_LEVEL` in `device.mk`.

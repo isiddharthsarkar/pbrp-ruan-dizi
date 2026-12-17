@@ -130,3 +130,58 @@ if [ -d "$ROOT/device/xiaomi/ruan-kernel/prebuilt/vendor/firmware" ]; then
 fi
 
 echo "I: prebuilts staged at $PREBUILT"
+
+# ---------------------------------------------------------------------------
+# Stage addon files for the flashable zip (Magisk, BusyBox, NDK tools).
+# These are downloaded on-demand and included in the single flashable zip
+# so flashing once installs recovery + all addons.
+# ---------------------------------------------------------------------------
+ADDON_STAGE="$DEV/recovery/addons"
+mkdir -p "$ADDON_STAGE"
+
+# Download Magisk.apk (latest stable)
+MAGISK_APK="$ADDON_STAGE/Magisk.apk"
+if [ ! -f "$MAGISK_APK" ]; then
+    echo "I: Downloading Magisk APK..."
+    if curl -fsSL -o "$MAGISK_APK" "https://github.com/topjohnwu/Magisk/releases/latest/download/Magisk.apk" 2>/dev/null; then
+        echo "I: Magisk APK staged -> $MAGISK_APK"
+    else
+        echo "W: could not download Magisk APK - addon will be skipped in flashable zip"
+        rm -f "$MAGISK_APK"
+    fi
+fi
+
+# Download BusyBox (static arm64 binary)
+BUSYBOX="$ADDON_STAGE/busybox"
+if [ ! -f "$BUSYBOX" ]; then
+    echo "I: Downloading BusyBox..."
+    if curl -fsSL -o "$BUSYBOX" "https://busybox.net/downloads/binaries/1.36.1-defconfig-multiarch-musl/busybox-aarch64" 2>/dev/null; then
+        chmod +x "$BUSYBOX"
+        echo "I: BusyBox staged -> $BUSYBOX"
+    else
+        echo "W: could not download BusyBox - some addon steps will be skipped"
+        rm -f "$BUSYBOX"
+    fi
+fi
+
+# Create ndk_tools.tar from available system tools
+NDK_TAR="$ADDON_STAGE/ndk_tools.tar"
+if [ ! -f "$NDK_TAR" ]; then
+    echo "I: Creating ndk_tools.tar..."
+    NDK_STAGE="$(mktemp -d)"
+    for tool in fstrim buffff e2fsck; do
+        if tool_path="$(command -v "$tool" 2>/dev/null)"; then
+            cp "$tool_path" "$NDK_STAGE/" 2>/dev/null || true
+        fi
+    done
+    if [ "$(ls -A "$NDK_STAGE" 2>/dev/null)" ]; then
+        (cd "$NDK_STAGE" && tar -cf "$NDK_TAR" .)
+        echo "I: ndk_tools.tar staged -> $NDK_TAR"
+    else
+        echo "W: no NDK tools found on host - ndk_tools.tar will be empty"
+        tar -cf "$NDK_TAR" -T /dev/null 2>/dev/null || true
+    fi
+    rm -rf "$NDK_STAGE"
+fi
+
+echo "I: addons staged at $ADDON_STAGE"
