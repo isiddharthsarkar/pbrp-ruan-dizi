@@ -64,6 +64,18 @@ mkdir -p "$TMP"
 clone_if_missing "https://github.com/noble6/vendor_xiaomi_ruan-6.6.git" \
     "$TMP/vendor_xiaomi_ruan-6.6" "axion"
 
+# Pin the vendor tree to the exact commit recorded in deps.lock so builds
+# are reproducible (branch tips move). Falls back to the axion tip with a
+# warning if the pinned commit cannot be fetched.
+VENDOR_SHA="2f8a2c91663c99de8ca01448380104b2be4c72f4"
+if git -C "$TMP/vendor_xiaomi_ruan-6.6" fetch -q --depth 1 origin "$VENDOR_SHA" 2>/dev/null \
+    && git -C "$TMP/vendor_xiaomi_ruan-6.6" checkout -q "$VENDOR_SHA" 2>/dev/null; then
+    echo "I: pinned vendor_xiaomi_ruan -> $VENDOR_SHA"
+else
+    echo "W: could not fetch pinned vendor commit $VENDOR_SHA - using axion tip" >&2
+    git -C "$TMP/vendor_xiaomi_ruan-6.6" checkout -q axion 2>/dev/null || true
+fi
+
 # ---------------------------------------------------------------------------
 # Kernel: use the prebuilt 6.6 Image/dtb from the ruan-kernel tree (synced
 # via the local manifest). The noble6 kernel source trees are not built
@@ -136,33 +148,22 @@ echo "I: prebuilts staged at $PREBUILT"
 ADDON_STAGE="$DEV/recovery/addons"
 mkdir -p "$ADDON_STAGE"
 
-# Download Magisk.apk (latest stable release asset, e.g. Magisk-v31.1.apk).
-# NOTE: ".../releases/latest/download/Magisk.apk" is a 404 -- the asset is
-# named Magisk-v<version>.apk, so resolve the real URL via the GitHub API.
+# Download Magisk.apk. The asset is named Magisk-v<version>.apk (the old
+# ".../latest/download/Magisk.apk" URL is a 404), so pin the version here
+# for reproducible builds instead of floating on "latest".
 # The bundled updater-script extracts addons/Magisk.apk unconditionally
 # (package_extract_file aborts the flash if the file is missing from the
 # zip), so fail loudly here instead of shipping a zip that cannot flash.
+MAGISK_VERSION="${MAGISK_VERSION:-v31.1}"
+MAGISK_URL="https://github.com/topjohnwu/Magisk/releases/download/${MAGISK_VERSION}/Magisk-${MAGISK_VERSION}.apk"
 MAGISK_APK="$ADDON_STAGE/Magisk.apk"
 magisk_ok=0
-if curl -fsSL "https://api.github.com/repos/topjohnwu/Magisk/releases/latest" -o "$TMP/magisk-release.json" 2>/dev/null; then
-    MAGISK_URL="$(python3 -c '
-import json, sys
-with open(sys.argv[1]) as f:
-    rel = json.load(f)
-for asset in rel.get("assets", []):
-    name = asset.get("name", "")
-    if name.startswith("Magisk-") and name.endswith(".apk"):
-        print(asset["browser_download_url"])
-        break
-' "$TMP/magisk-release.json" 2>/dev/null || true)"
-    if [ -n "${MAGISK_URL:-}" ] \
-        && curl -fsSL -o "$MAGISK_APK.tmp" "$MAGISK_URL" 2>/dev/null \
-        && [ "$(stat -c%s "$MAGISK_APK.tmp" 2>/dev/null || echo 0)" -gt 1000000 ] \
-        && [ "$(head -c 2 "$MAGISK_APK.tmp" 2>/dev/null)" = "PK" ]; then
-        mv "$MAGISK_APK.tmp" "$MAGISK_APK"
-        magisk_ok=1
-        echo "I: Magisk APK staged -> $MAGISK_APK"
-    fi
+if curl -fsSL -o "$MAGISK_APK.tmp" "$MAGISK_URL" 2>/dev/null \
+    && [ "$(stat -c%s "$MAGISK_APK.tmp" 2>/dev/null || echo 0)" -gt 1000000 ] \
+    && [ "$(head -c 2 "$MAGISK_APK.tmp" 2>/dev/null)" = "PK" ]; then
+    mv "$MAGISK_APK.tmp" "$MAGISK_APK"
+    magisk_ok=1
+    echo "I: Magisk ${MAGISK_VERSION} staged -> $MAGISK_APK"
 fi
 rm -f "$MAGISK_APK.tmp"
 if [ "$magisk_ok" != 1 ]; then

@@ -24,10 +24,12 @@
 <manifest>
   <remote name="noble6" fetch="https://github.com/noble6/" />
 
-  <!-- Stock vendor_dlkm modules, dtbo + prebuilt 6.6 Image/dtb fallback -->
+  <!-- Stock vendor_dlkm modules, dtbo + prebuilt 6.6 Image/dtb fallback.
+       Revision pinned to an exact commit for reproducible builds
+       (axion @ a38848c8f9f1fbad8d7af2aced495f654a0cb349); see deps.lock. -->
   <project path="device/xiaomi/ruan-kernel"
            name="device_xiaomi_ruan-kernel-6.6"
            remote="noble6"
-           revision="axion"
+           revision="a38848c8f9f1fbad8d7af2aced495f654a0cb349"
            clone-depth="1" />
 </manifest>

@@ -43,6 +43,15 @@ if [ "${TARGET_PRODUCT:-}" != "$PRODUCT" ]; then
     exit 1
 fi
 
+# PBRP's vendor/pb/config/common.mk does not create the ramdisk staging
+# directory out/target/product/<device>/root/ that the recovery-image
+# packaging step rsyncs FROM. Without it the build reaches ~99% and then
+# fails with: rsync: link_stat ".../root" failed: No such file or directory.
+# Create it empty up front (the packaging step copies the device
+# recovery/root/ overlay into it afterwards), so recovery.img is built
+# properly by mkbootimg instead of relying on the fallback below.
+mkdir -p "$OUT/root"
+
 # Tame soong peak RAM (Go analysis) - GOMEMLIMIT + GOGC.
 export GOMEMLIMIT="${GOMEMLIMIT:-5GiB}"
 export GOGC="${GOGC:-50}"
@@ -55,12 +64,12 @@ mka $BUILD_TARGETS $J_VAL
 BUILD_STATUS=$?
 set -e
 
-# PBRP's build system builds ramdisk.img successfully but may fail at the
-# final recovery.img packaging step if out/target/product/<device>/root/
-# directory wasn't created (PBRP's common.mk may not create it from
-# TARGET_RECOVERY_DEVICE_DIRS). If ramdisk.img exists but recovery.img
-# doesn't, use ramdisk.img as recovery.img (they're equivalent when
-# BOARD_EXCLUDE_KERNEL_FROM_RECOVERY_IMAGE := true).
+# Fallback only: if mka still failed at the final packaging step but
+# produced ramdisk.img, copy it to recovery.img so packaging can proceed.
+# NOTE: a raw ramdisk is NOT a boot image -- verify the ANDROID! magic
+# below and fail loudly rather than ship an unbootable recovery.img.
+# With the $OUT/root staging directory created above, the normal
+# mkbootimg path should succeed and this fallback should never trigger.
 if [ $BUILD_STATUS -ne 0 ]; then
     echo "W: mka failed with status $BUILD_STATUS"
     if [ ! -f "$OUT/recovery.img" ] && [ -f "$OUT/recovery.image" ]; then
@@ -73,6 +82,15 @@ if [ $BUILD_STATUS -ne 0 ]; then
         echo "E: Neither recovery.img, recovery.image nor ramdisk.img found" >&2
         exit 1
     fi
+fi
+
+# Verify the result is a real Android boot image (mkbootimg output starts
+# with the "ANDROID!" magic). A raw ramdisk copied by the fallback above
+# does not, and flashing it to the recovery partition would not boot.
+if [ "$(head -c 8 "$OUT/recovery.img" 2>/dev/null)" != "ANDROID!" ]; then
+    echo "E: $OUT/recovery.img is not a valid Android boot image (bad magic)." >&2
+    echo "E: Refusing to package an unbootable recovery image." >&2
+    exit 1
 fi
 
 echo "I: compile complete -> $OUT/recovery.img"

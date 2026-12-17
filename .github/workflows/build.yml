@@ -59,7 +59,7 @@ jobs:
 
     steps:
       - name: Checkout device/recovery tree
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
@@ -173,14 +173,14 @@ jobs:
           echo "release_tag=PBRP-${PBRP_VERSION}-${TAG_TIME}" >> "$GITHUB_OUTPUT"
 
       - name: Upload recovery image
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: recovery-image-${{ steps.package.outputs.artifact_name }}
           path: artifacts/recovery.img
           retention-days: 14
 
       - name: Upload flashable zip (with all addons bundled)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ${{ steps.package.outputs.artifact_name }}
           path: ${{ steps.package.outputs.artifact_zip }}

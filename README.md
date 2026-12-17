@@ -98,7 +98,7 @@ all addons into the flashable zip.
 `.github/workflows/build.yml` builds the tree on every push/dispatch:
 
 - Initializes the PBRP manifest (`PBRP_BRANCH`, default `android-12.1` = PBRP 4.0)
-- Installs the local manifest and `repo sync -j4`
+- `repo sync -j4` (local manifest in `.repo/local_manifests/` is preserved by `repo init` and picked up automatically)
 - Stages prebuilts via `scripts/fetch-prebuilts.sh`
 - Compiles with **clang** at **`-j4`** (`J_VAL=-j4`)
 - Packages both **recovery.img** and a **flashable .zip** following PBRP's
