@@ -4,7 +4,9 @@ name: Pitch Black Recovery — RUAN-DIZI
 # (pbrp_ruan_dizi, serving both ruan 5G and dizi WiFi) with clang at -j4.
 #
 # One build at a time. Triggered manually (workflow_dispatch) or on a weekly
-# schedule. The resulting .img is uploaded as a workflow artifact.
+# schedule. The version auto-increments from existing tags so every run
+# produces the latest build. The resulting .img is uploaded as a workflow
+# artifact and automatically published to a GitHub Release.
 
 on:
   workflow_dispatch:
@@ -18,9 +20,9 @@ on:
         type: string
         default: 'pbrp_ruan_dizi'
       release_version:
-        description: Version appended after UNOFFICIAL (e.g. v1.0.0)
+        description: Version (default 'auto' = auto-increment from latest tag)
         type: string
-        default: 'v1.0.0'
+        default: 'auto'
       j_val:
         description: Parallelism for the compile (default -j4 clang build)
         type: string
@@ -44,7 +46,7 @@ jobs:
       PBRP_BRANCH: ${{ github.event.inputs.pbrp_branch || 'android-12.1' }}
       PRODUCT: ${{ github.event.inputs.product || 'pbrp_ruan_dizi' }}
       DEVICE: ${{ github.event.inputs.product == 'pbrp_ruan' && 'ruan' || github.event.inputs.product == 'pbrp_dizi' && 'dizi' || 'ruan_dizi' }}
-      PBRP_RELEASE_VERSION: ${{ github.event.inputs.release_version || 'v1.0.0' }}
+      PBRP_RELEASE_VERSION: ${{ github.event.inputs.release_version || 'auto' }}
       J_VAL: ${{ github.event.inputs.j_val || '-j4' }}
       # clang toolchain build, as requested.
       CLANG: "1"
@@ -59,6 +61,28 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      - name: Determine next release version (auto-increment)
+        id: version
+        run: |
+          # Explicit version from workflow_dispatch overrides auto-increment.
+          if [[ "${PBRP_RELEASE_VERSION}" != "auto" ]]; then
+            NEXT_VERSION="${PBRP_RELEASE_VERSION}"
+            [[ "$NEXT_VERSION" == v* ]] || NEXT_VERSION="v$NEXT_VERSION"
+          else
+            # Auto-increment patch from latest PitchBlack-v* tag.
+            LATEST_TAG="$(git tag --list 'PitchBlack-v*' --sort=-version:refname | head -n 1 || true)"
+            if [[ -n "$LATEST_TAG" ]]; then
+              VERSION_NUM="$(echo "$LATEST_TAG" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
+              IFS='.' read -r MAJOR MINOR PATCH <<< "$VERSION_NUM"
+              NEXT_VERSION="v${MAJOR}.${MINOR}.$((PATCH + 1))"
+            else
+              NEXT_VERSION="v1.0.0"
+            fi
+          fi
+          echo "I: Release version = $NEXT_VERSION"
+          echo "version=$NEXT_VERSION" >> "$GITHUB_OUTPUT"
+          echo "PBRP_RELEASE_VERSION=$NEXT_VERSION" >> "$GITHUB_ENV"
 
       - name: Install Android build dependencies
         run: |
@@ -109,9 +133,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /tmp/ccache
-          key: ccache-${{ runner.os }}-${{ github.run_id }}
+          key: ccache-${{ runner.os }}-pbrp-ruan-dizi-${{ github.run_id }}
           restore-keys: |
-            ccache-${{ runner.os }}-
+            ccache-${{ runner.os }}-pbrp-ruan-dizi-
 
       - name: Sync sources (-j4)
         run: |
@@ -131,7 +155,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: /tmp/ccache
-          key: ccache-${{ runner.os }}-${{ github.run_id }}
+          key: ccache-${{ runner.os }}-pbrp-ruan-dizi-${{ github.run_id }}
 
       - name: Package recovery image
         id: package

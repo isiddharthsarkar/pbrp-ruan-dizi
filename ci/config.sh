@@ -21,8 +21,9 @@ export DEVICE="${DEVICE:-${PRODUCT#pbrp_}}"
 export BUILD_TARGETS="${BUILD_TARGETS:-recoveryimage adbd}"
 
 # Version appended to the image name after UNOFFICIAL:
-#   PitchBlack-<device>-UNOFFICIAL-<version>-<date>.img
-export PBRP_RELEASE_VERSION="${PBRP_RELEASE_VERSION:-v1.0.0}"
+#   PitchBlack_UNOFFICIAL_<device>_<version>_<date>.img
+# Defaults to 'auto' which auto-increments the patch from the latest tag.
+export PBRP_RELEASE_VERSION="${PBRP_RELEASE_VERSION:-auto}"
 
 # Name used in artifact file names. Build identifiers use ruan_dizi; the
 # published files are labelled RUAN-DIZI.

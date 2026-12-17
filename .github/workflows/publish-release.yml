@@ -90,7 +90,7 @@ jobs:
           export RELEASE_TITLE="PitchBlack ${version} (UNOFFICIAL)"
           export PRERELEASE=true
           export GENERATE_NOTES=true
-          export RECREATE=false
+          export RECREATE=true
 
           echo "I: release tag = $RELEASE_TAG"
           echo "I: artifacts:"

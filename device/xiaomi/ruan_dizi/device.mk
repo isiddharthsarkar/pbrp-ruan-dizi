@@ -8,8 +8,8 @@
 # file stays usable when included directly.
 DEVICE_PATH := device/xiaomi/ruan_dizi
 
-# PBRP builds on top of OmniROM; inherit the omni recovery product settings.
-$(call inherit-product, vendor/omni/config/common.mk)
+# PBRP builds on top of OmniROM; inherit the PBRP recovery product settings.
+$(call inherit-product, vendor/pb/config/common.mk)
 
 TW_DEFAULT_LANGUAGE     := en
 TW_USE_TOOLBOX          := true
