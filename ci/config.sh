@@ -6,8 +6,10 @@ CI_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # PBRP manifest branch (android-12.1 is the validated line).
 export PBRP_BRANCH="${PBRP_BRANCH:-android-12.1}"
 
-# Where the PBRP source tree lives (synced via repo).
-export PBRP_ROOT="${PBRP_ROOT:-$CI_ROOT/pbrp}"
+# Where the PBRP source tree lives (synced via repo). repo init runs in the
+# workspace root ($CI_ROOT), so the source tree is $CI_ROOT itself (not a
+# pbrp/ subdirectory).
+export PBRP_ROOT="${PBRP_ROOT:-$CI_ROOT}"
 export PBRP_SOURCE="${PBRP_SOURCE:-$PBRP_ROOT}"
 
 # Unified device tree inside the source tree. One product serves ruan+dizi.
