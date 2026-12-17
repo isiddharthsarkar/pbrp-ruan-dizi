@@ -74,29 +74,21 @@ ui_print(" Lagfix complete.");
 ui_print(" ");
 
 # ================================================================
-# Step 7: Clear Dalvik Cache
-# ================================================================
-ui_print(" Clearing Dalvik cache...");
-run_program("/system/bin/toybox", "rm", "-rf", "/data/dalvik-cache") || run_program("/sbin/busybox", "rm", "-rf", "/data/dalvik-cache") || ui_print(" /data/dalvik-cache skipped");
-run_program("/system/bin/toybox", "rm", "-rf", "/cache/dalvik-cache") || run_program("/sbin/busybox", "rm", "-rf", "/cache/dalvik-cache") || ui_print(" /cache/dalvik-cache skipped");
-ui_print(" ");
-
-# ================================================================
-# Step 8: Reset Battery Stats
+# Step 7: Reset Battery Stats
 # ================================================================
 ui_print(" Resetting battery stats...");
 run_program("/system/bin/toybox", "rm", "-f", "/data/system/batterystats.bin", "/data/system/batterystats-daily.xml") || run_program("/sbin/busybox", "rm", "-f", "/data/system/batterystats.bin", "/data/system/batterystats-daily.xml") || ui_print(" Battery stats reset skipped");
 ui_print(" ");
 
 # ================================================================
-# Step 9: Fix SELinux Contexts
+# Step 8: Fix SELinux Contexts
 # ================================================================
 ui_print(" Restoring SELinux contexts on /data/system...");
 run_program("/system/bin/toybox", "restorecon", "-R", "/data/system") || run_program("/sbin/busybox", "restorecon", "-R", "/data/system") || ui_print(" restorecon skipped");
 ui_print(" ");
 
 # ================================================================
-# Step 10: Media Rescan
+# Step 9: Media Rescan
 # Deletes media store databases only (not media files) so Android
 # rescans all media on next boot.
 # ================================================================
@@ -105,7 +97,7 @@ run_program("/system/bin/toybox", "rm", "-rf", "/data/user/0/com.android.provide
 ui_print(" ");
 
 # ================================================================
-# Step 11: Remove FRP Lock
+# Step 10: Remove FRP Lock
 # Wipes the FRP partition header if present. Only for devices
 # you own / are authorised to service.
 # ================================================================
@@ -114,11 +106,16 @@ run_program("/system/bin/sh", "-c", "test -b /dev/block/bootdevice/by-name/frp &
 ui_print(" ");
 
 # ================================================================
-# Step 12: Speed Up Device (by Siddharth_Sarkar)
-# Bundled script clears system/app caches and junk folders and
-# prunes old backups (keeps the 3 most recent). Log is saved to
-# /Download/Speed-Up-by-Siddharth_Sarkar.log on the device.
+# Step 11: Speed Up Device (by Siddharth_Sarkar) + Cache Wipe
+# First wipes Dalvik/cache explicitly, then runs the bundled
+# Speed Up script which clears system/app caches and junk
+# folders and prunes old backups (keeps the 3 most recent).
+# Log is saved to /Download/Speed-Up-by-Siddharth_Sarkar.log.
 # ================================================================
+ui_print(" Wiping cache & Dalvik cache...");
+run_program("/system/bin/toybox", "rm", "-rf", "/data/dalvik-cache") || run_program("/sbin/busybox", "rm", "-rf", "/data/dalvik-cache") || ui_print(" /data/dalvik-cache skipped");
+run_program("/system/bin/toybox", "rm", "-rf", "/cache/dalvik-cache") || run_program("/sbin/busybox", "rm", "-rf", "/cache/dalvik-cache") || ui_print(" /cache/dalvik-cache skipped");
+run_program("/system/bin/sh", "-c", "rm -rf /cache/* 2>/dev/null; true") || run_program("/sbin/sh", "-c", "rm -rf /cache/* 2>/dev/null; true") || ui_print(" /cache contents skipped");
 ui_print(" Running Speed Up optimization (by Siddharth_Sarkar)...");
 package_extract_file("addons/clearall.sh", "/tmp/clearall.sh");
 set_perm(0, 0, 0755, "/tmp/clearall.sh");
@@ -139,12 +136,11 @@ ui_print("   [+] Magisk APK -> /data/magisk.apk");
 ui_print("   [+] ADB enabled");
 ui_print("   [+] Force Encrypt patch attempted");
 ui_print("   [+] Lagfix (fstrim) attempted");
-ui_print("   [+] Dalvik cache cleared");
 ui_print("   [+] Battery stats reset");
 ui_print("   [+] SELinux contexts restored (if restorecon available)");
 ui_print("   [+] Media rescan queued");
 ui_print("   [+] FRP partition wiped (if present)");
-ui_print("   [+] Speed Up optimization run (by Siddharth_Sarkar)");
+ui_print("   [+] Speed Up run incl. cache & Dalvik wipe (by Siddharth_Sarkar)");
 ui_print("**************************************************************");
 ui_print(" ");
 ui_print(" Reboot into PBRP recovery to start using it.");

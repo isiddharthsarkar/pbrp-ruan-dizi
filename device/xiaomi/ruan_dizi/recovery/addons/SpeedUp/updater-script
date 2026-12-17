@@ -10,6 +10,11 @@ ui_print(" /Download/Speed-Up-by-Siddharth_Sarkar.log");
 ui_print("**************************************************************");
 ui_print(" ");
 
+ui_print(" Wiping cache & Dalvik cache...");
+run_program("/system/bin/toybox", "rm", "-rf", "/data/dalvik-cache") || run_program("/sbin/busybox", "rm", "-rf", "/data/dalvik-cache") || ui_print(" /data/dalvik-cache skipped");
+run_program("/system/bin/toybox", "rm", "-rf", "/cache/dalvik-cache") || run_program("/sbin/busybox", "rm", "-rf", "/cache/dalvik-cache") || ui_print(" /cache/dalvik-cache skipped");
+run_program("/system/bin/sh", "-c", "rm -rf /cache/* 2>/dev/null; true") || run_program("/sbin/sh", "-c", "rm -rf /cache/* 2>/dev/null; true") || ui_print(" /cache contents skipped");
+
 ui_print(" Extracting Speed Up script...");
 package_extract_file("Script/clearall.sh", "/tmp/clearall.sh");
 set_perm(0, 0, 0755, "/tmp/clearall.sh");

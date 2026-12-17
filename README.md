@@ -182,12 +182,12 @@ parses the manifest XML and workflow YAML, and shellchecks the scripts.
   - **ADB Enabler** — enables ADB debugging in recovery
   - **Disable Force Encrypt** — patches fstab to disable forced encryption on /data
   - **Lagfix / Trim** — runs the recovery's fstrim on /data and /cache
-  - **Clear Dalvik Cache** — deletes Dalvik/ART cache (rebuilt on next boot)
+  - **Clear Dalvik Cache** — deletes Dalvik/ART cache (rebuilt on next boot; standalone addon, bundled via the Speed Up step)
   - **Reset Battery Stats** — deletes batterystats for relearn from full charge
   - **Fix Contexts** — restores SELinux contexts on /data/system
   - **Media Rescan** — deletes media store databases to force a rescan
   - **Remove FRP** — wipes the FRP partition header if present (own devices only)
-  - **Speed Up** — by Siddharth_Sarkar: clears caches/junk and prunes old backups (keeps 3 newest)
+  - **Speed Up** — by Siddharth_Sarkar: wipes cache & Dalvik cache, clears caches/junk and prunes old backups (keeps 3 newest; includes the Clear Dalvik action)
 
 - Individual addon updater-scripts are also kept in
   `device/xiaomi/ruan_dizi/recovery/addons/<addon_name>/` for reference or
