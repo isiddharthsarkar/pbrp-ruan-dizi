@@ -134,6 +134,9 @@ jobs:
       - name: Package recovery image + flashable zip
         id: package
         run: |
+          # OUT is set by envsetup.sh during lunch, but each workflow step
+          # runs in a separate bash process, so we set it here explicitly.
+          OUT="${GITHUB_WORKSPACE}/out"
           mkdir -p artifacts
           # PBRP branches name the recovery output either recovery.img or recovery.image.
           IMG_SRC=""
