@@ -158,10 +158,6 @@ cnss2.ko cnss_prealloc.ko cnss_utils.ko cnss_nl.ko mi_cnss_statistic.ko \
 cnss_plat_ipc_qmi_svc.ko wlan_firmware_service.ko qca_cld3_qca6750.ko
 TW_LOAD_VENDOR_MODULES_EXCLUDE_GKI := true
 
-# WiFi is handled by the installed ROM, not by this recovery build.
-OF_ENABLE_WLAN :=
-OF_WLAN_AP :=
-
 # libexpat is needed by the recovery's key handling on this platform.
 TARGET_RECOVERY_DEVICE_MODULES += libexpat
 RECOVERY_LIBRARY_SOURCE_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libexpat.so

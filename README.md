@@ -143,7 +143,6 @@ parses the manifest XML and workflow YAML, and shellchecks the scripts.
     ├── vendorsetup.sh                         # PBRP build variables
     ├── system.prop / vendor.prop
     ├── recovery/root/                         # ramdisk (fstab, init, scripts)
-    ├── recovery/theme/                        # tablet UI theme
     └── recovery/addons/                       # flashable addons (Magisk, etc.)
         └── Magisk/                            # Magisk addon zip
 ```

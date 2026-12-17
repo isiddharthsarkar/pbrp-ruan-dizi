@@ -7,53 +7,6 @@
 # Pitch Black Recovery settings shared by ruan (5G) and dizi (WiFi).
 
 # ---------------------------------------------------------------------------
-# Screen
-# ---------------------------------------------------------------------------
-# Panel: 2560x1600 WQXGA landscape, 120 Hz (no forced rotation)
-# OF_SCREEN_H is not set — PBRP uses the panel's native resolution.
-
-OF_STATUS_H := 72
-OF_HIDE_NOTCH := 0
-OF_STATUS_INDENT_LEFT := 24
-OF_STATUS_INDENT_RIGHT := 24
-OF_ALLOW_DISABLE_NAVBAR := 0
-OF_USE_GREEN_LED := 0
-
-# ---------------------------------------------------------------------------
-# General
-# ---------------------------------------------------------------------------
-OF_QUICK_BACKUP_LIST := /boot;/data;
-OF_ENABLE_LPTOOLS := 1
-OF_NO_TREBLE_COMPATIBILITY_CHECK := 1
-OF_OPTIONS_LIST_NUM := 9
-
-# A/B device that still has a real recovery partition.
-OF_AB_DEVICE_WITH_RECOVERY_PARTITION := 1
-
-# ---------------------------------------------------------------------------
-# Data / storage
-# ---------------------------------------------------------------------------
-OF_UNBIND_SDCARD_F2FS := 1
-OF_WIPE_METADATA_AFTER_DATAFORMAT := 1
-OF_LOOP_DEVICE_ERRORS_TO_LOG := 1
-OF_FORCE_CASEFOLDING := 1
-
-# ---------------------------------------------------------------------------
-# Image / tools
-# ---------------------------------------------------------------------------
-OF_USE_LZ4_COMPRESSION := 1
-OF_ENABLE_ALL_PARTITION_TOOLS := 1
-OF_ENABLE_USB_STORAGE := 1
-OF_ENABLE_FRP_ADDON := 1
-OF_USE_DMCTL := 1
-OF_BLOCK_OPERATIONS_AFTER_ROM_FLASH := 1
-
-# ---------------------------------------------------------------------------
-# Maintainer / about page
-# ---------------------------------------------------------------------------
-OF_MAINTAINER := PitchBlack Recovery Project
-
-# ---------------------------------------------------------------------------
 # Product identity (unified ruan_dizi product; overridden by the ruan/dizi
 # alias products below)
 # ---------------------------------------------------------------------------

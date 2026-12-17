@@ -27,11 +27,6 @@ export PBRP_BUILD_TYPE="${PBRP_BUILD_TYPE:-UNOFFICIAL}"
 # Build timestamp for unique per-build filenames/tags: YYYYMMDD_HHMMSS
 export PBRP_BUILD_TIME="${PBRP_BUILD_TIME:-$(date +%Y%m%d_%H%M%S)}"
 
-# PBRP-style flashable zip name:
-#   PBRP-<device>-<version>-<date>-<time>-<OFFICIAL/UNOFFICIAL>.zip
-#   e.g. PBRP-RUAN-DIZI-4.0-20261217-143022-UNOFFICIAL.zip
-export PBRP_ZIP_NAME="PBRP-${ASSET_DEVICE}-${PBRP_VERSION}-${PBRP_BUILD_TIME}-${PBRP_BUILD_TYPE}.zip"
-
 # Name used in artifact file names. Build identifiers use ruan_dizi; the
 # published files are labelled RUAN-DIZI.
 export ASSET_DEVICE="${ASSET_DEVICE:-RUAN-DIZI}"

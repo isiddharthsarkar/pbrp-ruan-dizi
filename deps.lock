@@ -13,7 +13,7 @@
 #
 # Pin the exact SHAs with scripts/record-deps.sh once the tree is synced, e.g.:
 #
-#   orangefox-sync <sha>  device/xiaomi/ruan-dizi-ofx
+#   pbrp-sync <sha>  device/xiaomi/ruan-dizi-ofx
 #   noble6-kernel-6.6 <sha>  kernel/xiaomi/ruan-6.6
 #   noble6-vendor <sha>      vendor/xiaomi/ruan
 #   noble6-device <sha>      device/xiaomi/ruan

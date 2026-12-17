@@ -1,16 +1,16 @@
 #!/system/bin/sh
 #
 # Collect high-signal recovery diagnostics into a timestamped directory under
-# /sdcard/Fox/logs/ (falling back to /tmp/) for fast bug triage.
+# /sdcard/PBRP/logs/ (falling back to /tmp/) for fast bug triage.
 #
 
 STAMP="$(date +%Y%m%d-%H%M%S 2>/dev/null || echo unknown)"
-BASE="/sdcard/Fox/logs"
+BASE="/sdcard/PBRP/logs"
 if ! mkdir -p "$BASE" 2>/dev/null || [ ! -w "$BASE" ]; then
     BASE="/tmp"
 fi
 
-OUT="$BASE/fox-logs-$STAMP"
+OUT="$BASE/pbrp-logs-$STAMP"
 mkdir -p "$OUT/state" "$OUT/pstore" 2>/dev/null || exit 1
 
 # Core logs (single high-signal format, no duplicates)
@@ -38,14 +38,14 @@ true
 
 # Instant bug-triage summary
 {
-    echo "=== Fox Recovery Diagnostics ($STAMP) ==="
+    echo "=== PBRP Diagnostics ($STAMP) ==="
     echo "Device   : $(getprop ro.product.device) ($(getprop ro.product.model))"
     echo "Slot     : $(getprop ro.boot.slot_suffix)"
     echo "Kernel   : $(uname -a)"
     echo "Crypto   : $(getprop ro.crypto.state)"
     echo "USB      : cfg=$(getprop sys.usb.config) state=$(getprop sys.usb.state)"
     echo ""
-    echo "=== Hardware checklist evidence (docs/REGRESSION.md) ==="
+    echo "=== Hardware checklist evidence ==="
     echo "Battery  : $(cat /sys/class/power_supply/battery/capacity 2>/dev/null)% $(cat /sys/class/power_supply/battery/status 2>/dev/null) (type=$(cat /sys/class/power_supply/battery/type 2>/dev/null))"
     echo "USB UDCs : $(ls /sys/class/udc 2>/dev/null | tr '\n' ' ')"
     echo "KeyMint  : $(getprop | grep -i keymint | head -n 3 | tr '\n' ';')"
@@ -56,42 +56,6 @@ true
     done
     echo "Storage mounts:"
     grep -E 'sdcard|media_rw|fuse' "$OUT/state/mounts.txt" 2>/dev/null | head -n 10
-    echo ""
-    echo "=== Regression verdicts (docs/REGRESSION.md rows) ==="
-    cap="$(cat /sys/class/power_supply/battery/capacity 2>/dev/null)"
-    case "$cap" in
-        ''|*[!0-9]*) echo "  [FAIL]   row 7  battery capacity (got '$cap')" ;;
-        *)           echo "  [PASS]   row 7  battery capacity=$cap" ;;
-    esac
-    cput="$(cat /tmp/cpu_temp 2>/dev/null)"
-    case "$cput" in
-        ''|0*) echo "  [FAIL]   row 8  CPU temp (got '$cput')" ;;
-        *)     echo "  [PASS]   row 8  CPU temp=$cput" ;;
-    esac
-    udcs="$(ls /sys/class/udc 2>/dev/null | tr '\n' ' ')"
-    if [ -n "$udcs" ]; then
-        echo "  [PASS]   row 12/13 USB gadget UDCs: $udcs"
-    else
-        echo "  [FAIL]   row 12/13 USB gadget (no UDC found)"
-    fi
-    nmod="$(grep -c . /proc/modules 2>/dev/null)"
-    case "$nmod" in
-        ''|0) echo "  [FAIL]   row 19/20 kernel modules loaded=$nmod" ;;
-        *)    echo "  [PASS]   row 19/20 kernel modules loaded=$nmod staged=[$(ls /vendor/lib/modules 2>/dev/null | tr '\n' ' ')]" ;;
-    esac
-    if grep -qE 'sdcard|media_rw' "$OUT/state/mounts.txt" 2>/dev/null; then
-        echo "  [PASS]   row 10/11 storage mounted (see mounts above)"
-    else
-        echo "  [MANUAL] row 10/11 storage (insert SD/OTG, re-check mounts.txt)"
-    fi
-    if getprop 2>/dev/null | grep -qi keymint; then
-        echo "  [PASS]   row 9  KeyMint props present (decrypt still needs a PIN/pattern test)"
-    else
-        echo "  [FAIL]   row 9  KeyMint props missing"
-    fi
-    echo "  [MANUAL] rows 1-6, 14-18, 21-23 boot/display/touch/pen/keys/brightness,"
-    echo "           sideload/backup/flash/wipe/fastbootd, USB-PD wattage, reboot targets,"
-    echo "           log saving - human check at the device"
     echo ""
     echo "=== Logcat Errors (*:E) ==="
     logcat -b all -d -v threadtime '*:E' 2>/dev/null | tail -n 120

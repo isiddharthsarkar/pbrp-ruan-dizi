@@ -29,7 +29,6 @@ nproc --all || true
 
 # Re-source envsetup so `mka`/`lunch` shell functions exist in this process.
 set +eu
-export FOX_BUILD_DEVICE="${FOX_BUILD_DEVICE:-$DEVICE}"
 # shellcheck disable=SC1091
 source build/envsetup.sh
 
