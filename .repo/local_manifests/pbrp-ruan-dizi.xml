@@ -6,7 +6,7 @@
      Usage:
        repo init -u https://github.com/PitchBlackRecoveryProject/manifest_pb.git -b android-12.1
        cp .repo/local_manifests/pbrp-ruan-dizi.xml .repo/local_manifests/
-       repo sync -c -j4 --force-sync
+       repo sync -c -j4   # add force-sync flag when re-syncing
        
      The unified device tree (device/xiaomi/ruan_dizi) is committed in this
      repo and is NOT redeclared here. Everything below are the external device
