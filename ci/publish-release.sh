@@ -16,7 +16,7 @@ RELEASE_TITLE="${RELEASE_TITLE:-PitchBlack Release}"
 RELEASE_TARGET="${RELEASE_TARGET:-}"
 PRERELEASE="${PRERELEASE:-true}"
 GENERATE_NOTES="${GENERATE_NOTES:-true}"
-RECREATE="${RECREATE:-true}"
+RECREATE="${RECREATE:-false}"
 
 IMG="$(ls "$IMG_DIR"/*.img | head -n 1)"
 [ -n "$IMG" ] || { echo "E: no .img artifact in $IMG_DIR" >&2; exit 1; }

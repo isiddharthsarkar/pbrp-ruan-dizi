@@ -3,6 +3,11 @@ name: Publish PBRP release
 # Creates a GitHub Release from the artifacts built by Pitch Black Recovery.
 # Triggered when the build workflow completes successfully.
 #
+# Every successful build gets its own release entry: the artifact filename
+# contains a unique build timestamp (PitchBlack_UNOFFICIAL_<device>_<version>_<build_time>.img),
+# so multiple same-day builds never collide and each release page shows
+# only its own asset.
+#
 # Splitting build and release into two workflows lets the (heavy) compile
 # finish and upload artifacts before the release step runs on a fresh runner.
 
@@ -72,27 +77,36 @@ jobs:
           img="$(ls "$ARTIFACT_DIR"/*.img | head -n 1)"
           echo "I: artifact = $img"
 
-          # Derive version from PBRP-style asset name:
-          #   PitchBlack_UNOFFICIAL_RUAN-DIZI_v1.0.0_20261217.img
-          version="$(basename "$img" | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true)"
-          if [[ -n "$version" ]]; then
-            export RELEASE_TAG="PitchBlack-${version}"
-          else
-            echo "E: could not derive release version from artifact filename '$img'" >&2
+          # Derive version + build timestamp from PBRP-style asset name:
+          #   PitchBlack_UNOFFICIAL_RUAN-DIZI_v1.0.0_20261217_143022.img
+          fname="$(basename "$img")"
+          version="$(echo "$fname" | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true)"
+          build_time="$(echo "$fname" | grep -oE '[0-9]{8}_[0-9]{6}' | head -n 1 || true)"
+          if [[ -z "$version" || -z "$build_time" ]]; then
+            echo "E: could not derive version/build_time from '$fname'" >&2
             exit 1
           fi
 
+          # Unique tag per build so multiple same-day builds never collide:
+          #   PitchBlack-v1.0.0-20261217-143022
+          release_tag="PitchBlack-${version}-${build_time//_/}"
+          release_title="PitchBlack ${version} (UNOFFICIAL) - ${build_time//_/}"
+
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            export RELEASE_TARGET="$(gh api "repos/${{ github.repository }}/actions/runs/${{ inputs.run_id }}" --jq .head_sha)"
+            release_target="$(gh api "repos/${{ github.repository }}/actions/runs/${{ inputs.run_id }}" --jq .head_sha)"
           else
-            export RELEASE_TARGET="${{ github.event.workflow_run.head_sha }}"
+            release_target="${{ github.event.workflow_run.head_sha }}"
           fi
-          export RELEASE_TITLE="PitchBlack ${version} (UNOFFICIAL)"
+
+          export RELEASE_TAG="$release_tag"
+          export RELEASE_TITLE="$release_title"
+          export RELEASE_TARGET="$release_target"
           export PRERELEASE=true
           export GENERATE_NOTES=true
-          export RECREATE=true
+          export RECREATE=false   # never overwrite; each build = its own release
 
           echo "I: release tag = $RELEASE_TAG"
+          echo "I: release title = $RELEASE_TITLE"
           echo "I: artifacts:"
           ls -la "$ARTIFACT_DIR"/*.img
 

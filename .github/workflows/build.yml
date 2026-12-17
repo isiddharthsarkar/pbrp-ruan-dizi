@@ -4,9 +4,11 @@ name: Pitch Black Recovery — RUAN-DIZI
 # (pbrp_ruan_dizi, serving both ruan 5G and dizi WiFi) with clang at -j4.
 #
 # One build at a time. Triggered manually (workflow_dispatch) or on a weekly
-# schedule. The version auto-increments from existing tags so every run
-# produces the latest build. The resulting .img is uploaded as a workflow
-# artifact and automatically published to a GitHub Release.
+# schedule. Every successful build produces a unique release entry on the
+# Releases page: the version is auto-incremented from the latest tag and a
+# build timestamp is appended so multiple same-day builds never collide.
+# The resulting .img is uploaded as a workflow artifact and automatically
+# published to a GitHub Release.
 
 on:
   workflow_dispatch:
@@ -20,7 +22,7 @@ on:
         type: string
         default: 'pbrp_ruan_dizi'
       release_version:
-        description: Version (default 'auto' = auto-increment from latest tag)
+        description: Base version (default 'auto' = auto-increment from latest tag)
         type: string
         default: 'auto'
       j_val:
@@ -62,7 +64,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Determine next release version (auto-increment)
+      - name: Determine release version and build timestamp
         id: version
         run: |
           # Explicit version from workflow_dispatch overrides auto-increment.
@@ -80,9 +82,14 @@ jobs:
               NEXT_VERSION="v1.0.0"
             fi
           fi
+          # Build timestamp makes every run unique: YYYYMMDD_HHMMSS
+          BUILD_TIME="$(date +%Y%m%d_%H%M%S)"
           echo "I: Release version = $NEXT_VERSION"
+          echo "I: Build time = $BUILD_TIME"
           echo "version=$NEXT_VERSION" >> "$GITHUB_OUTPUT"
+          echo "build_time=$BUILD_TIME" >> "$GITHUB_OUTPUT"
           echo "PBRP_RELEASE_VERSION=$NEXT_VERSION" >> "$GITHUB_ENV"
+          echo "PBRP_BUILD_TIME=$BUILD_TIME" >> "$GITHUB_ENV"
 
       - name: Install Android build dependencies
         run: |
@@ -161,19 +168,21 @@ jobs:
         id: package
         run: |
           mkdir -p artifacts
-          DATE="$(date +%Y%m%d)"
           # PBRP branches name the recovery output either recovery.img or recovery.image.
           IMG_SRC=""
           for cand in "$OUT/recovery.img" "$OUT/recovery.image"; do
             [ -f "$cand" ] && IMG_SRC="$cand" && break
           done
           [ -n "$IMG_SRC" ] || { echo "E: no recovery image found in $OUT" >&2; exit 1; }
-          # PBRP-style asset name: PitchBlack_UNOFFICIAL_<device>_<version>_<date>.img
-          IMG="artifacts/PitchBlack_UNOFFICIAL_${ASSET_DEVICE}_${PBRP_RELEASE_VERSION}_${DATE}.img"
+          # Unique filename per build: PitchBlack_UNOFFICIAL_<device>_<version>_<build_time>.img
+          # e.g. PitchBlack_UNOFFICIAL_RUAN-DIZI_v1.0.0_20261217_143022.img
+          IMG="artifacts/PitchBlack_UNOFFICIAL_${ASSET_DEVICE}_${PBRP_RELEASE_VERSION}_${PBRP_BUILD_TIME}.img"
           cp "$IMG_SRC" "$IMG"
           ls -la "$IMG"
           echo "artifact=$IMG" >> "$GITHUB_OUTPUT"
-          echo "artifact_name=PitchBlack_UNOFFICIAL_${ASSET_DEVICE}_${PBRP_RELEASE_VERSION}_${DATE}.img" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=PitchBlack_UNOFFICIAL_${ASSET_DEVICE}_${PBRP_RELEASE_VERSION}_${PBRP_BUILD_TIME}.img" >> "$GITHUB_OUTPUT"
+          # Tag is also unique per build so multiple same-day builds never collide.
+          echo "release_tag=PitchBlack-${PBRP_RELEASE_VERSION}-${PBRP_BUILD_TIME}" >> "$GITHUB_OUTPUT"
 
       - name: Upload recovery image
         uses: actions/upload-artifact@v4

@@ -23,6 +23,7 @@ cd "$PBRP_SOURCE"
 
 echo "=== PBRP build: $PRODUCT ($DEVICE) ==="
 echo "PBRP_BRANCH=$PBRP_BRANCH  J_VAL=$J_VAL  CLANG=$CLANG"
+echo "PBRP_RELEASE_VERSION=$PBRP_RELEASE_VERSION  PBRP_BUILD_TIME=$PBRP_BUILD_TIME"
 free -h || true
 nproc --all || true
 

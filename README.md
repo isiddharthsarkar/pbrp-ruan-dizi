@@ -87,19 +87,28 @@ depending on the PBRP branch) and can be flashed to the recovery partition.
 - Installs the local manifest and `repo sync -j4`
 - Stages prebuilts via `scripts/fetch-prebuilts.sh`
 - Compiles with **clang** at **`-j4`** (`J_VAL=-j4`)
-- Uploads `PitchBlack_UNOFFICIAL_RUAN-DIZI_<version>_<date>.img` as a workflow artifact
+- Uploads `PitchBlack_UNOFFICIAL_RUAN-DIZI_<version>_<build_time>.img` as a
+  workflow artifact (e.g. `PitchBlack_UNOFFICIAL_RUAN-DIZI_v1.0.0_20261217_143022.img`)
 
 `.github/workflows/publish-release.yml` runs automatically when a build
 succeeds (`workflow_run`) and creates a GitHub **Release** on the Releases
 page:
 
 - Downloads the build artifacts via the `gh` CLI
-- Creates a release tagged `PitchBlack-<version>` (prerelease, UNOFFICIAL)
+- Parses version + build timestamp from the artifact filename
+- Creates a release tagged `PitchBlack-<version>-<build_time>` (prerelease,
+  UNOFFICIAL) — e.g. `PitchBlack-v1.0.0-20261217-143022`
 - Uploads the `.img` as a release asset
+
+Every successful build gets its **own release entry** on the Releases page.
+Multiple same-day builds with the same version never collide because the
+build timestamp (`YYYYMMDD_HHMMSS`) is embedded in both the filename and
+the tag. Old releases are never overwritten (`RECREATE=false`).
 
 Trigger either workflow manually from the **Actions** tab (`Run workflow`)
 choosing the PBRP branch, product (`pbrp_ruan_dizi` / `pbrp_ruan` /
-`pbrp_dizi`) and release version.
+`pbrp_dizi`) and base release version (`auto` = auto-increment from latest
+tag).
 
 `.github/workflows/validate.yml` runs on push/PR: checks required files,
 parses the manifest XML and workflow YAML, and shellchecks the scripts.
@@ -112,6 +121,7 @@ parses the manifest XML and workflow YAML, and shellchecks the scripts.
 ├── docs/about.html                            # about section
 ├── .github/workflows/
 │   ├── build.yml                              # clang -j4 CI build
+│   ├── publish-release.yml                    # auto-publish to Releases page
 │   └── validate.yml                           # tree validation
 ├── ci/
 │   ├── config.sh                              # shared build defaults
