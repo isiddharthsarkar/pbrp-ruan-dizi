@@ -1,0 +1,25 @@
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" PBRP Addon: Speed Up Device");
+ui_print(" By Siddharth_Sarkar");
+ui_print(" Device: Redmi Pad Pro / Pad Pro 5G (ruan_dizi)");
+ui_print(" ");
+ui_print(" Clears system/app caches and junk, and prunes old");
+ui_print(" backups (keeps the 3 most recent). Log saved to");
+ui_print(" /Download/Speed-Up-by-Siddharth_Sarkar.log");
+ui_print("**************************************************************");
+ui_print(" ");
+
+ui_print(" Extracting Speed Up script...");
+package_extract_file("Script/clearall.sh", "/tmp/clearall.sh");
+set_perm(0, 0, 0755, "/tmp/clearall.sh");
+
+ui_print(" Running optimization script...");
+run_program("/system/bin/sh", "/tmp/clearall.sh") || run_program("/sbin/sh", "/tmp/clearall.sh") || ui_print(" Speed Up script skipped (sh not found)");
+
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" Optimization completed!");
+ui_print(" Run this again after a few months to keep the");
+ui_print(" device stable. Reboot to system.");
+ui_print("**************************************************************");

@@ -187,6 +187,7 @@ parses the manifest XML and workflow YAML, and shellchecks the scripts.
   - **Fix Contexts** — restores SELinux contexts on /data/system
   - **Media Rescan** — deletes media store databases to force a rescan
   - **Remove FRP** — wipes the FRP partition header if present (own devices only)
+  - **Speed Up** — by Siddharth_Sarkar: clears caches/junk and prunes old backups (keeps 3 newest)
 
 - Individual addon updater-scripts are also kept in
   `device/xiaomi/ruan_dizi/recovery/addons/<addon_name>/` for reference or

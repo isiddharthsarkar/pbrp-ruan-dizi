@@ -87,6 +87,17 @@ fi
 cp "$LOCKSCREEN_SRC" "$ADDON_STAGE/remove_lockscreen_pass.sh"
 echo "I: Included remove_lockscreen_pass.sh in flashable zip"
 
+# Bundle the Speed Up module payload (by Siddharth_Sarkar) the same way:
+# the updater-script extracts addons/clearall.sh unconditionally, so a
+# missing payload must fail packaging here, not abort the flash on-device.
+SPEEDUP_SRC="$ADDONS_DIR/SpeedUp/Script/clearall.sh"
+if [ ! -f "$SPEEDUP_SRC" ]; then
+    echo "E: Speed Up payload not found: $SPEEDUP_SRC" >&2
+    exit 1
+fi
+cp "$SPEEDUP_SRC" "$ADDON_STAGE/clearall.sh"
+echo "I: Included Speed Up clearall.sh in flashable zip"
+
 # Package the zip (OUTPUT_ZIP was made absolute above, before the cd).
 cd "$STAGE"
 zip -r "$OUTPUT_ZIP" META-INF recovery.img addons/

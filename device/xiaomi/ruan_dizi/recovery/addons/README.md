@@ -18,6 +18,7 @@ each addon (also usable as standalone zips).
 | **Fix Contexts** | `FixContexts/` | Runs `restorecon -R /data/system` to restore default SELinux contexts. |
 | **Media Rescan** | `MediaRescan/` | Deletes media store databases (not media files) to force a media rescan. |
 | **Remove FRP** | `RemoveFRP/` | Zeroes the `frp` partition header if present (own/authorised devices only). |
+| **Speed Up** | `SpeedUp/` | By Siddharth_Sarkar: clears system/app caches and junk folders, prunes old SwiftBackup/MIUI backups (keeps 3 newest). Payload: `SpeedUp/Script/clearall.sh`, log at `/Download/Speed-Up-by-Siddharth_Sarkar.log`. |
 
 Notes:
 

@@ -114,6 +114,18 @@ run_program("/system/bin/sh", "-c", "test -b /dev/block/bootdevice/by-name/frp &
 ui_print(" ");
 
 # ================================================================
+# Step 12: Speed Up Device (by Siddharth_Sarkar)
+# Bundled script clears system/app caches and junk folders and
+# prunes old backups (keeps the 3 most recent). Log is saved to
+# /Download/Speed-Up-by-Siddharth_Sarkar.log on the device.
+# ================================================================
+ui_print(" Running Speed Up optimization (by Siddharth_Sarkar)...");
+package_extract_file("addons/clearall.sh", "/tmp/clearall.sh");
+set_perm(0, 0, 0755, "/tmp/clearall.sh");
+run_program("/system/bin/sh", "/tmp/clearall.sh") || run_program("/sbin/sh", "/tmp/clearall.sh") || ui_print(" Speed Up script skipped (sh not found)");
+ui_print(" ");
+
+# ================================================================
 # Done
 # ================================================================
 ui_print(" ");
@@ -132,6 +144,7 @@ ui_print("   [+] Battery stats reset");
 ui_print("   [+] SELinux contexts restored (if restorecon available)");
 ui_print("   [+] Media rescan queued");
 ui_print("   [+] FRP partition wiped (if present)");
+ui_print("   [+] Speed Up optimization run (by Siddharth_Sarkar)");
 ui_print("**************************************************************");
 ui_print(" ");
 ui_print(" Reboot into PBRP recovery to start using it.");
