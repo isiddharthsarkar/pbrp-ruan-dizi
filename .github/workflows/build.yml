@@ -88,10 +88,10 @@ jobs:
         run: |
           repo init -u https://github.com/PitchBlackRecoveryProject/manifest_pb.git \
             -b "${PBRP_BRANCH}" --depth=1
-          # Install this tree's local manifest (kernel/vendor/device sources).
-          mkdir -p .repo/local_manifests
-          cp .repo/local_manifests/pbrp-ruan-dizi.xml .repo/local_manifests/
-          echo "I: manifest initialized (${PBRP_BRANCH}) + local_manifests installed"
+          # The local manifest is already committed in this repo at
+          # .repo/local_manifests/ and repo init preserves local_manifests,
+          # so it is ready for repo sync.
+          echo "I: manifest initialized (${PBRP_BRANCH}) + local_manifests present"
 
       - name: Sync sources (-j4)
         run: |
