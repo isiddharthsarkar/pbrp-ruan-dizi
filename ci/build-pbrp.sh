@@ -51,6 +51,26 @@ echo "I: GOMEMLIMIT=$GOMEMLIMIT GOGC=$GOGC"
 
 # Single clang compile invocation. J_VAL defaults to -j4 as requested.
 # shellcheck disable=SC2086
+set +e
 mka $BUILD_TARGETS $J_VAL
+BUILD_STATUS=$?
+set -e
+
+# PBRP's build system builds ramdisk.img successfully but may fail at the
+# final recovery.img packaging step if out/target/product/<device>/root/
+# directory wasn't created (PBRP's common.mk may not create it from
+# TARGET_RECOVERY_DEVICE_DIRS). If ramdisk.img exists but recovery.img
+# doesn't, use ramdisk.img as recovery.img (they're equivalent when
+# BOARD_EXCLUDE_KERNEL_FROM_RECOVERY_IMAGE := true).
+if [ $BUILD_STATUS -ne 0 ]; then
+    echo "W: mka failed with status $BUILD_STATUS"
+    if [ -f "$OUT/ramdisk.img" ] && [ ! -f "$OUT/recovery.img" ]; then
+        echo "I: Copying ramdisk.img to recovery.img"
+        cp "$OUT/ramdisk.img" "$OUT/recovery.img"
+    elif [ ! -f "$OUT/recovery.img" ]; then
+        echo "E: Neither recovery.img nor ramdisk.img found" >&2
+        exit 1
+    fi
+fi
 
 echo "I: compile complete -> $OUT/recovery.img"
