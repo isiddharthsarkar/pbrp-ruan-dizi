@@ -4,7 +4,7 @@ name: Publish PBRP release
 # Triggered when the build workflow completes successfully.
 #
 # Every successful build gets its own release entry: the artifact filename
-# contains a unique build timestamp (PitchBlack_UNOFFICIAL_<device>_<version>_<build_time>.img),
+# contains a unique build timestamp (PBRP-<device>-<version>-<build_time>-UNOFFICIAL.zip),
 # so multiple same-day builds never collide and each release page shows
 # only its own asset.
 #
@@ -48,7 +48,7 @@ jobs:
           mkdir -p artifacts
           downloaded=0
           for i in 1 2 3 4 5; do
-            if gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -D artifacts --pattern 'PitchBlack_*'; then
+            if gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -D artifacts --pattern 'PBRP_*'; then
               downloaded=1
               break
             fi
@@ -59,8 +59,8 @@ jobs:
           # gh creates one subdir per artifact, named after the artifact.
           # Flatten into a SEPARATE dist/ dir, never back into artifacts/.
           mkdir -p dist
-          find artifacts -mindepth 2 -type f -name '*.img' -exec cp -v {} dist/ \;
-          ls -la dist/*.img
+          find artifacts -mindepth 2 -type f \( -name '*.img' -o -name '*.zip' \) -exec cp -v {} dist/ \;
+          ls -la dist/
 
       - name: Publish release assets
         env:
@@ -69,28 +69,30 @@ jobs:
         run: |
           set -euo pipefail
 
-          if ! ls "$ARTIFACT_DIR"/*.img >/dev/null 2>&1; then
-            echo "E: no .img artifacts downloaded - listing:" >&2
+          if ! ls "$ARTIFACT_DIR"/*.zip >/dev/null 2>&1; then
+            echo "E: no .zip artifacts downloaded - listing:" >&2
             find "$ARTIFACT_DIR" -type f >&2 || true
             exit 1
           fi
-          img="$(ls "$ARTIFACT_DIR"/*.img | head -n 1)"
-          echo "I: artifact = $img"
+          zip="$(ls "$ARTIFACT_DIR"/*.zip | head -n 1)"
+          img="$(ls "$ARTIFACT_DIR"/*.img 2>/dev/null | head -n 1 || true)"
+          echo "I: zip artifact = $zip"
+          [ -n "$img" ] && echo "I: img artifact = $img"
 
           # Derive version + build timestamp from PBRP-style asset name:
-          #   PitchBlack_UNOFFICIAL_RUAN-DIZI_v1.0.0_20261217_143022.img
-          fname="$(basename "$img")"
-          version="$(echo "$fname" | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true)"
+          #   PBRP-RUAN-DIZI-4.0-20261217_143022-UNOFFICIAL.zip
+          fname="$(basename "$zip")"
+          pbrp_version="$(echo "$fname" | grep -oE '[0-9]+\.[0-9]+' | head -n 1 || true)"
           build_time="$(echo "$fname" | grep -oE '[0-9]{8}_[0-9]{6}' | head -n 1 || true)"
-          if [[ -z "$version" || -z "$build_time" ]]; then
+          if [[ -z "$pbrp_version" || -z "$build_time" ]]; then
             echo "E: could not derive version/build_time from '$fname'" >&2
             exit 1
           fi
 
           # Unique tag per build so multiple same-day builds never collide:
-          #   PitchBlack-v1.0.0-20261217-143022
-          release_tag="PitchBlack-${version}-${build_time//_/}"
-          release_title="PitchBlack ${version} (UNOFFICIAL) - ${build_time//_/}"
+          #   PBRP-4.0-20261217-143022
+          release_tag="PBRP-${pbrp_version}-${build_time//_/}"
+          release_title="PBRP ${pbrp_version} (UNOFFICIAL) - ${build_time//_/}"
 
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
             release_target="$(gh api "repos/${{ github.repository }}/actions/runs/${{ inputs.run_id }}" --jq .head_sha)"
@@ -108,6 +110,6 @@ jobs:
           echo "I: release tag = $RELEASE_TAG"
           echo "I: release title = $RELEASE_TITLE"
           echo "I: artifacts:"
-          ls -la "$ARTIFACT_DIR"/*.img
+          ls -la "$ARTIFACT_DIR"/
 
           ./ci/publish-release.sh

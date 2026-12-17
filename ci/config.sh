@@ -20,11 +20,17 @@ export PRODUCT="${PRODUCT:-pbrp_ruan_dizi}"
 export DEVICE="${DEVICE:-${PRODUCT#pbrp_}}"
 export BUILD_TARGETS="${BUILD_TARGETS:-recoveryimage adbd}"
 
-# Version appended to the image name after UNOFFICIAL:
-#   PitchBlack_UNOFFICIAL_<device>_<version>_<date>.img
-# Defaults to 'auto' which auto-increments the patch from the latest tag.
-export PBRP_RELEASE_VERSION="${PBRP_RELEASE_VERSION:-auto}"
+# PBRP version (android-12.1 branch = PBRP 4.0).
+export PBRP_VERSION="${PBRP_VERSION:-4.0}"
+export PBRP_BUILD_TYPE="${PBRP_BUILD_TYPE:-UNOFFICIAL}"
+
+# Build timestamp for unique per-build filenames/tags: YYYYMMDD_HHMMSS
 export PBRP_BUILD_TIME="${PBRP_BUILD_TIME:-$(date +%Y%m%d_%H%M%S)}"
+
+# PBRP-style flashable zip name:
+#   PBRP-<device>-<version>-<date>-<time>-<OFFICIAL/UNOFFICIAL>.zip
+#   e.g. PBRP-RUAN-DIZI-4.0-20261217-143022-UNOFFICIAL.zip
+export PBRP_ZIP_NAME="PBRP-${ASSET_DEVICE}-${PBRP_VERSION}-${PBRP_BUILD_TIME}-${PBRP_BUILD_TYPE}.zip"
 
 # Name used in artifact file names. Build identifiers use ruan_dizi; the
 # published files are labelled RUAN-DIZI.

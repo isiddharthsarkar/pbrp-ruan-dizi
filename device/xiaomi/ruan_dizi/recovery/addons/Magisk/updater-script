@@ -1,0 +1,19 @@
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" PBRP Addon: Magisk");
+ui_print(" ");
+ui_print(" This will install Magisk for root access.");
+ui_print("**************************************************************");
+ui_print(" ");
+
+ui_print(" Extracting Magisk files...");
+package_extract_file("magiskboot", "/tmp/magiskboot");
+package_extract_file("magiskinit", "/tmp/magiskinit");
+set_perm(0, 0, 0755, "/tmp/magiskboot");
+set_perm(0, 0, 0755, "/tmp/magiskinit");
+
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" Magisk addon installed!");
+ui_print(" Reboot to apply.");
+ui_print("**************************************************************");

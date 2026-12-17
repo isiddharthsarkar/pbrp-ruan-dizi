@@ -83,12 +83,15 @@ depending on the PBRP branch) and can be flashed to the recovery partition.
 
 `.github/workflows/build.yml` builds the tree on every push/dispatch:
 
-- Initializes the PBRP manifest (`PBRP_BRANCH`, default `android-12.1`)
+- Initializes the PBRP manifest (`PBRP_BRANCH`, default `android-12.1` = PBRP 4.0)
 - Installs the local manifest and `repo sync -j4`
 - Stages prebuilts via `scripts/fetch-prebuilts.sh`
 - Compiles with **clang** at **`-j4`** (`J_VAL=-j4`)
-- Uploads `PitchBlack_UNOFFICIAL_RUAN-DIZI_<version>_<build_time>.img` as a
-  workflow artifact (e.g. `PitchBlack_UNOFFICIAL_RUAN-DIZI_v1.0.0_20261217_143022.img`)
+- Packages both **recovery.img** and a **flashable .zip** following PBRP's
+  official naming convention:
+  `PBRP-<device>-<version>-<date>-<time>-UNOFFICIAL.zip`
+  (e.g. `PBRP-RUAN-DIZI-4.0-20261217-143022-UNOFFICIAL.zip`)
+- Uploads both `.img` and `.zip` as workflow artifacts
 
 `.github/workflows/publish-release.yml` runs automatically when a build
 succeeds (`workflow_run`) and creates a GitHub **Release** on the Releases
@@ -96,9 +99,9 @@ page:
 
 - Downloads the build artifacts via the `gh` CLI
 - Parses version + build timestamp from the artifact filename
-- Creates a release tagged `PitchBlack-<version>-<build_time>` (prerelease,
-  UNOFFICIAL) — e.g. `PitchBlack-v1.0.0-20261217-143022`
-- Uploads the `.img` as a release asset
+- Creates a release tagged `PBRP-<version>-<build_time>` (prerelease,
+  UNOFFICIAL) — e.g. `PBRP-4.0-20261217-143022`
+- Uploads both the `.zip` (primary) and `.img` as release assets
 
 Every successful build gets its **own release entry** on the Releases page.
 Multiple same-day builds with the same version never collide because the
@@ -107,8 +110,7 @@ the tag. Old releases are never overwritten (`RECREATE=false`).
 
 Trigger either workflow manually from the **Actions** tab (`Run workflow`)
 choosing the PBRP branch, product (`pbrp_ruan_dizi` / `pbrp_ruan` /
-`pbrp_dizi`) and base release version (`auto` = auto-increment from latest
-tag).
+`pbrp_dizi`) and PBRP version (default `4.0`).
 
 `.github/workflows/validate.yml` runs on push/PR: checks required files,
 parses the manifest XML and workflow YAML, and shellchecks the scripts.
@@ -127,7 +129,8 @@ parses the manifest XML and workflow YAML, and shellchecks the scripts.
 │   ├── config.sh                              # shared build defaults
 │   └── build-pbrp.sh                          # lunch + mka clang -j4
 ├── scripts/
-│   └── fetch-prebuilts.sh                     # stages kernel + modules
+│   ├── fetch-prebuilts.sh                     # stages kernel + modules
+│   └── package-pbrp-zip.sh                    # packages flashable .zip
 ├── deps.lock                                  # pinned upstream revisions
 ├── .gitignore
 └── device/xiaomi/ruan_dizi/                   # unified device tree
@@ -140,15 +143,25 @@ parses the manifest XML and workflow YAML, and shellchecks the scripts.
     ├── vendorsetup.sh                         # PBRP build variables
     ├── system.prop / vendor.prop
     ├── recovery/root/                         # ramdisk (fstab, init, scripts)
-    └── recovery/theme/                        # tablet UI theme
+    ├── recovery/theme/                        # tablet UI theme
+    └── recovery/addons/                       # flashable addons (Magisk, etc.)
+        └── Magisk/                            # Magisk addon zip
 ```
 
 ## Notes
 
+- The build targets **PBRP 4.0** (`android-12.1` manifest branch).
+  Version `4.0` is used in the flashable zip filename per PBRP convention.
 - The build is configured for a **clang -j4** compile (`J_VAL=-j4`) per
   request. Adjust `J_VAL` in the workflow dispatch or `ci/config.sh` for
   larger runners.
 - A prebuilt kernel must be staged (`scripts/fetch-prebuilts.sh`) before
   building; `BoardConfig.mk` warns if `prebuilt/kernel` is missing.
+- Two artifacts are produced per build:
+  1. `recovery.img` — raw recovery image (flash via fastboot)
+  2. `PBRP-<device>-4.0-<date>-<time>-UNOFFICIAL.zip` — flashable zip
+     (flash from recovery or via fastboot install)
+- Addons (e.g. Magisk) are in `device/xiaomi/ruan_dizi/recovery/addons/`
+  and can be flashed from within PBRP's Addons menu.
 - This tree targets PBRP `android-12.1`. For Android 14-based PBRP lines,
   switch `PBRP_BRANCH` and review `PRODUCT_SHIPPING_API_LEVEL` in `device.mk`.

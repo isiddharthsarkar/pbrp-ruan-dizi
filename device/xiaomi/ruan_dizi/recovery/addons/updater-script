@@ -1,0 +1,18 @@
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" PitchBlack Recovery Project for Redmi Pad Pro (ruan_dizi)");
+ui_print(" Device: Redmi Pad Pro / Pad Pro 5G (SM7435 'parrot')");
+ui_print(" Version: 4.0");
+ui_print(" Build: UNOFFICIAL");
+ui_print(" ");
+ui_print(" Flashing recovery.img to recovery partition...");
+ui_print("**************************************************************");
+ui_print(" ");
+
+package_extract_file("recovery.img", "/dev/block/by-name/recovery");
+
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" PBRP recovery flashed successfully!");
+ui_print(" Reboot into recovery to use.");
+ui_print("**************************************************************");

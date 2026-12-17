@@ -12,14 +12,16 @@ set -euo pipefail
 
 IMG_DIR="${ARTIFACT_DIR:-dist}"
 RELEASE_TAG="${RELEASE_TAG:?RELEASE_TAG is required}"
-RELEASE_TITLE="${RELEASE_TITLE:-PitchBlack Release}"
+RELEASE_TITLE="${RELEASE_TITLE:-PBRP Release}"
 RELEASE_TARGET="${RELEASE_TARGET:-}"
 PRERELEASE="${PRERELEASE:-true}"
 GENERATE_NOTES="${GENERATE_NOTES:-true}"
 RECREATE="${RECREATE:-false}"
 
-IMG="$(ls "$IMG_DIR"/*.img | head -n 1)"
-[ -n "$IMG" ] || { echo "E: no .img artifact in $IMG_DIR" >&2; exit 1; }
+# Find the flashable zip (primary asset) and recovery image (secondary asset).
+ZIP="$(ls "$IMG_DIR"/*.zip 2>/dev/null | head -n 1 || true)"
+IMG="$(ls "$IMG_DIR"/*.img 2>/dev/null | head -n 1 || true)"
+[ -n "$ZIP" ] || { echo "E: no .zip artifact in $IMG_DIR" >&2; exit 1; }
 
 # Build the gh release create command.
 ARGS=(
@@ -41,8 +43,13 @@ fi
 echo "I: creating release $RELEASE_TAG"
 gh release create "${ARGS[@]}"
 
-echo "I: uploading asset $(basename "$IMG")"
-gh release upload "$RELEASE_TAG" "$IMG" --clobber
+echo "I: uploading asset $(basename "$ZIP")"
+gh release upload "$RELEASE_TAG" "$ZIP" --clobber
+
+if [ -n "$IMG" ]; then
+    echo "I: uploading asset $(basename "$IMG")"
+    gh release upload "$RELEASE_TAG" "$IMG" --clobber
+fi
 
 echo "I: release published:"
 gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url,tagName,isPrerelease,assets
