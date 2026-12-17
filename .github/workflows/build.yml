@@ -117,11 +117,12 @@ jobs:
             [ -f "$cand" ] && IMG_SRC="$cand" && break
           done
           [ -n "$IMG_SRC" ] || { echo "E: no recovery image found in $OUT" >&2; exit 1; }
-          IMG="artifacts/PitchBlack-${ASSET_DEVICE}-UNOFFICIAL-${PBRP_RELEASE_VERSION}-${DATE}.img"
+          # PBRP-style asset name: PitchBlack_UNOFFICIAL_<device>_<version>_<date>.img
+          IMG="artifacts/PitchBlack_UNOFFICIAL_${ASSET_DEVICE}_${PBRP_RELEASE_VERSION}_${DATE}.img"
           cp "$IMG_SRC" "$IMG"
           ls -la "$IMG"
           echo "artifact=$IMG" >> "$GITHUB_OUTPUT"
-          echo "artifact_name=PitchBlack-${ASSET_DEVICE}-UNOFFICIAL-${PBRP_RELEASE_VERSION}-${DATE}.img" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=PitchBlack_UNOFFICIAL_${ASSET_DEVICE}_${PBRP_RELEASE_VERSION}_${DATE}.img" >> "$GITHUB_OUTPUT"
 
       - name: Upload recovery image
         uses: actions/upload-artifact@v4

@@ -1,0 +1,99 @@
+name: Publish PBRP release
+
+# Creates a GitHub Release from the artifacts built by Pitch Black Recovery.
+# Triggered when the build workflow completes successfully.
+#
+# Splitting build and release into two workflows lets the (heavy) compile
+# finish and upload artifacts before the release step runs on a fresh runner.
+
+on:
+  workflow_run:
+    workflows: ["Pitch Black Recovery — RUAN-DIZI"]
+    types: [completed]
+  # Manual recovery: re-publish from an existing build run's artifacts.
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Pitch Black Recovery run ID whose artifacts to publish"
+        type: string
+        required: true
+
+permissions:
+  contents: write
+  # Required to download artifacts from the triggering run.
+  actions: read
+
+jobs:
+  release:
+    name: Publish release
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Download build artifacts via the gh CLI (proven to fetch cross-run
+      # artifacts). Retries cover artifact finalization right after the
+      # build run completes.
+      - name: Download build artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.run_id || github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          downloaded=0
+          for i in 1 2 3 4 5; do
+            if gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -D artifacts --pattern 'PitchBlack_*'; then
+              downloaded=1
+              break
+            fi
+            echo "download attempt $i failed - retrying in 15s"
+            sleep 15
+          done
+          [ "$downloaded" = 1 ] || { echo "E: could not download artifacts of run $RUN_ID" >&2; exit 1; }
+          # gh creates one subdir per artifact, named after the artifact.
+          # Flatten into a SEPARATE dist/ dir, never back into artifacts/.
+          mkdir -p dist
+          find artifacts -mindepth 2 -type f -name '*.img' -exec cp -v {} dist/ \;
+          ls -la dist/*.img
+
+      - name: Publish release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_DIR: dist
+        run: |
+          set -euo pipefail
+
+          if ! ls "$ARTIFACT_DIR"/*.img >/dev/null 2>&1; then
+            echo "E: no .img artifacts downloaded - listing:" >&2
+            find "$ARTIFACT_DIR" -type f >&2 || true
+            exit 1
+          fi
+          img="$(ls "$ARTIFACT_DIR"/*.img | head -n 1)"
+          echo "I: artifact = $img"
+
+          # Derive version from PBRP-style asset name:
+          #   PitchBlack_UNOFFICIAL_RUAN-DIZI_v1.0.0_20261217.img
+          version="$(basename "$img" | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true)"
+          if [[ -n "$version" ]]; then
+            export RELEASE_TAG="PitchBlack-${version}"
+          else
+            echo "E: could not derive release version from artifact filename '$img'" >&2
+            exit 1
+          fi
+
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            export RELEASE_TARGET="$(gh api "repos/${{ github.repository }}/actions/runs/${{ inputs.run_id }}" --jq .head_sha)"
+          else
+            export RELEASE_TARGET="${{ github.event.workflow_run.head_sha }}"
+          fi
+          export RELEASE_TITLE="PitchBlack ${version} (UNOFFICIAL)"
+          export PRERELEASE=true
+          export GENERATE_NOTES=true
+          export RECREATE=false
+
+          echo "I: release tag = $RELEASE_TAG"
+          echo "I: artifacts:"
+          ls -la "$ARTIFACT_DIR"/*.img
+
+          ./ci/publish-release.sh

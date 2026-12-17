@@ -87,11 +87,19 @@ depending on the PBRP branch) and can be flashed to the recovery partition.
 - Installs the local manifest and `repo sync -j4`
 - Stages prebuilts via `scripts/fetch-prebuilts.sh`
 - Compiles with **clang** at **`-j4`** (`J_VAL=-j4`)
-- Uploads `PitchBlack-RUAN-DIZI-UNOFFICIAL-<version>-<date>.img` as a workflow artifact
+- Uploads `PitchBlack_UNOFFICIAL_RUAN-DIZI_<version>_<date>.img` as a workflow artifact
 
-Trigger it manually from the **Actions** tab (`Run workflow`) choosing the
-PBRP branch, product (`pbrp_ruan_dizi` / `pbrp_ruan` / `pbrp_dizi`) and
-release version, or let it run on the weekly schedule.
+`.github/workflows/publish-release.yml` runs automatically when a build
+succeeds (`workflow_run`) and creates a GitHub **Release** on the Releases
+page:
+
+- Downloads the build artifacts via the `gh` CLI
+- Creates a release tagged `PitchBlack-<version>` (prerelease, UNOFFICIAL)
+- Uploads the `.img` as a release asset
+
+Trigger either workflow manually from the **Actions** tab (`Run workflow`)
+choosing the PBRP branch, product (`pbrp_ruan_dizi` / `pbrp_ruan` /
+`pbrp_dizi`) and release version.
 
 `.github/workflows/validate.yml` runs on push/PR: checks required files,
 parses the manifest XML and workflow YAML, and shellchecks the scripts.
