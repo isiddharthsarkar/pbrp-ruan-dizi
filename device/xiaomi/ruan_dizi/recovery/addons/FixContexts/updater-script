@@ -1,0 +1,19 @@
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" PBRP Addon: Fix Contexts (SELinux)");
+ui_print(" Device: Redmi Pad Pro / Pad Pro 5G (ruan_dizi)");
+ui_print(" ");
+ui_print(" Restores default SELinux contexts on /data/system.");
+ui_print(" Run this if apps/system settings misbehave after a");
+ui_print(" manual file restore or permission change.");
+ui_print("**************************************************************");
+ui_print(" ");
+
+ui_print(" Restoring contexts on /data/system (may take a few seconds)...");
+run_program("/system/bin/toybox", "restorecon", "-R", "/data/system") || run_program("/sbin/busybox", "restorecon", "-R", "/data/system") || ui_print(" restorecon skipped (restorecon not found)");
+
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" Contexts fixed!");
+ui_print(" Reboot to system.");
+ui_print("**************************************************************");

@@ -1,0 +1,20 @@
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" PBRP Addon: Remove FRP Lock");
+ui_print(" Device: Redmi Pad Pro / Pad Pro 5G (ruan_dizi)");
+ui_print(" ");
+ui_print(" Wipes the FRP (Factory Reset Protection) partition");
+ui_print(" header so the device boots without asking for the");
+ui_print(" previous Google account after a factory reset.");
+ui_print(" Only use on a device you own / are authorised to service.");
+ui_print("**************************************************************");
+ui_print(" ");
+
+ui_print(" Wiping FRP partition (if present)...");
+run_program("/system/bin/sh", "-c", "test -b /dev/block/bootdevice/by-name/frp && dd if=/dev/zero of=/dev/block/bootdevice/by-name/frp bs=4096 count=128 conv=notrunc 2>/dev/null") || run_program("/sbin/sh", "-c", "test -b /dev/block/bootdevice/by-name/frp && dd if=/dev/zero of=/dev/block/bootdevice/by-name/frp bs=4096 count=128 conv=notrunc 2>/dev/null") || ui_print(" FRP wipe skipped (frp partition not found)");
+
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" FRP wipe attempted!");
+ui_print(" Reboot to system.");
+ui_print("**************************************************************");

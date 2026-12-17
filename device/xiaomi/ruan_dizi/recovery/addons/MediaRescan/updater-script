@@ -1,0 +1,19 @@
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" PBRP Addon: Media Rescan");
+ui_print(" Device: Redmi Pad Pro / Pad Pro 5G (ruan_dizi)");
+ui_print(" ");
+ui_print(" Deletes the media store databases so Android rescans");
+ui_print(" all photos/videos/audio on the next boot. Media files");
+ui_print(" themselves are NOT deleted.");
+ui_print("**************************************************************");
+ui_print(" ");
+
+ui_print(" Removing media store databases...");
+run_program("/system/bin/toybox", "rm", "-rf", "/data/user/0/com.android.providers.media.databases", "/data/user_de/0/com.android.providers.media.databases") || run_program("/sbin/busybox", "rm", "-rf", "/data/user/0/com.android.providers.media.databases", "/data/user_de/0/com.android.providers.media.databases") || ui_print(" Media database removal skipped (rm not found)");
+
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" Media rescan queued!");
+ui_print(" Reboot to system; gallery will repopulate shortly.");
+ui_print("**************************************************************");

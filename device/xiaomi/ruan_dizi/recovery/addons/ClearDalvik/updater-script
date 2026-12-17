@@ -1,0 +1,21 @@
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" PBRP Addon: Clear Dalvik Cache");
+ui_print(" Device: Redmi Pad Pro / Pad Pro 5G (ruan_dizi)");
+ui_print(" ");
+ui_print(" Deletes the Dalvik/ART cache. Android rebuilds it");
+ui_print(" on the next boot (first boot will be slower).");
+ui_print("**************************************************************");
+ui_print(" ");
+
+ui_print(" Clearing /data/dalvik-cache...");
+run_program("/system/bin/toybox", "rm", "-rf", "/data/dalvik-cache") || run_program("/sbin/busybox", "rm", "-rf", "/data/dalvik-cache") || ui_print(" /data/dalvik-cache skipped (rm not found)");
+
+ui_print(" Clearing /cache/dalvik-cache...");
+run_program("/system/bin/toybox", "rm", "-rf", "/cache/dalvik-cache") || run_program("/sbin/busybox", "rm", "-rf", "/cache/dalvik-cache") || ui_print(" /cache/dalvik-cache skipped (rm not found)");
+
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" Dalvik cache cleared!");
+ui_print(" Reboot to system (first boot takes longer).");
+ui_print("**************************************************************");

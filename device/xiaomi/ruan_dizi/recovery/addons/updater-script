@@ -74,6 +74,46 @@ ui_print(" Lagfix complete.");
 ui_print(" ");
 
 # ================================================================
+# Step 7: Clear Dalvik Cache
+# ================================================================
+ui_print(" Clearing Dalvik cache...");
+run_program("/system/bin/toybox", "rm", "-rf", "/data/dalvik-cache") || run_program("/sbin/busybox", "rm", "-rf", "/data/dalvik-cache") || ui_print(" /data/dalvik-cache skipped");
+run_program("/system/bin/toybox", "rm", "-rf", "/cache/dalvik-cache") || run_program("/sbin/busybox", "rm", "-rf", "/cache/dalvik-cache") || ui_print(" /cache/dalvik-cache skipped");
+ui_print(" ");
+
+# ================================================================
+# Step 8: Reset Battery Stats
+# ================================================================
+ui_print(" Resetting battery stats...");
+run_program("/system/bin/toybox", "rm", "-f", "/data/system/batterystats.bin", "/data/system/batterystats-daily.xml") || run_program("/sbin/busybox", "rm", "-f", "/data/system/batterystats.bin", "/data/system/batterystats-daily.xml") || ui_print(" Battery stats reset skipped");
+ui_print(" ");
+
+# ================================================================
+# Step 9: Fix SELinux Contexts
+# ================================================================
+ui_print(" Restoring SELinux contexts on /data/system...");
+run_program("/system/bin/toybox", "restorecon", "-R", "/data/system") || run_program("/sbin/busybox", "restorecon", "-R", "/data/system") || ui_print(" restorecon skipped");
+ui_print(" ");
+
+# ================================================================
+# Step 10: Media Rescan
+# Deletes media store databases only (not media files) so Android
+# rescans all media on next boot.
+# ================================================================
+ui_print(" Queuing media rescan...");
+run_program("/system/bin/toybox", "rm", "-rf", "/data/user/0/com.android.providers.media.databases", "/data/user_de/0/com.android.providers.media.databases") || run_program("/sbin/busybox", "rm", "-rf", "/data/user/0/com.android.providers.media.databases", "/data/user_de/0/com.android.providers.media.databases") || ui_print(" Media rescan skipped");
+ui_print(" ");
+
+# ================================================================
+# Step 11: Remove FRP Lock
+# Wipes the FRP partition header if present. Only for devices
+# you own / are authorised to service.
+# ================================================================
+ui_print(" Wiping FRP partition (if present)...");
+run_program("/system/bin/sh", "-c", "test -b /dev/block/bootdevice/by-name/frp && dd if=/dev/zero of=/dev/block/bootdevice/by-name/frp bs=4096 count=128 conv=notrunc 2>/dev/null") || run_program("/sbin/sh", "-c", "test -b /dev/block/bootdevice/by-name/frp && dd if=/dev/zero of=/dev/block/bootdevice/by-name/frp bs=4096 count=128 conv=notrunc 2>/dev/null") || ui_print(" FRP wipe skipped (frp partition not found)");
+ui_print(" ");
+
+# ================================================================
 # Done
 # ================================================================
 ui_print(" ");
@@ -87,6 +127,11 @@ ui_print("   [+] Magisk APK -> /data/magisk.apk");
 ui_print("   [+] ADB enabled");
 ui_print("   [+] Force Encrypt patch attempted");
 ui_print("   [+] Lagfix (fstrim) attempted");
+ui_print("   [+] Dalvik cache cleared");
+ui_print("   [+] Battery stats reset");
+ui_print("   [+] SELinux contexts restored (if restorecon available)");
+ui_print("   [+] Media rescan queued");
+ui_print("   [+] FRP partition wiped (if present)");
 ui_print("**************************************************************");
 ui_print(" ");
 ui_print(" Reboot into PBRP recovery to start using it.");

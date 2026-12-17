@@ -13,6 +13,11 @@ each addon (also usable as standalone zips).
 | **ADB Enabler** | `Adb_Enabler/` | Sets ADB/debuggable properties for recovery debugging. |
 | **Disable Force Encrypt** | `Disable_ForceEncrypt/` | Patches `/etc/recovery.fstab` with the recovery's toybox/busybox `sed` to strip the FBE v2 force-encrypt flags. |
 | **Lagfix / Trim** | `Lagfix/` | Runs the recovery's own `fstrim` on `/data` and `/cache`. |
+| **Clear Dalvik Cache** | `ClearDalvik/` | Deletes `/data/dalvik-cache` and `/cache/dalvik-cache` (rebuilt on next boot). |
+| **Reset Battery Stats** | `ResetBatteryStats/` | Deletes `batterystats.bin` so Android relearns usage from a full charge. |
+| **Fix Contexts** | `FixContexts/` | Runs `restorecon -R /data/system` to restore default SELinux contexts. |
+| **Media Rescan** | `MediaRescan/` | Deletes media store databases (not media files) to force a media rescan. |
+| **Remove FRP** | `RemoveFRP/` | Zeroes the `frp` partition header if present (own/authorised devices only). |
 
 Notes:
 
