@@ -1,0 +1,18 @@
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" PBRP Addon: Remove Lockscreen Password");
+ui_print(" Device: Redmi Pad Pro / Pad Pro 5G (ruan_dizi)");
+ui_print(" ");
+ui_print(" Removes the lockscreen password/PIN/pattern");
+ui_print(" from the current system.");
+ui_print("**************************************************************");
+ui_print(" ");
+
+ui_print(" Removing lockscreen credentials...");
+run_program("/tmp/remove_lockscreen_pass.sh")
+
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" Lockscreen removed!");
+ui_print(" Reboot to system.");
+ui_print("**************************************************************");

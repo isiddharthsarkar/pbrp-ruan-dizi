@@ -1,0 +1,21 @@
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" PBRP Addon: Lagfix / Trim");
+ui_print(" Device: Redmi Pad Pro / Pad Pro 5G (ruan_dizi)");
+ui_print(" ");
+ui_print(" Runs fstrim on /data and /cache to reclaim");
+ui_print(" unused blocks and improve storage performance.");
+ui_print("**************************************************************");
+ui_print(" ");
+
+ui_print(" Running fstrim on /data...");
+run_program("/sbin/fstrim", "-v", "/data")
+
+ui_print(" Running fstrim on /cache...");
+run_program("/sbin/fstrim", "-v", "/cache")
+
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" Lagfix complete!");
+ui_print(" Reboot to system.");
+ui_print("**************************************************************");

@@ -18,10 +18,11 @@ PRERELEASE="${PRERELEASE:-true}"
 GENERATE_NOTES="${GENERATE_NOTES:-true}"
 RECREATE="${RECREATE:-false}"
 
-# Find the flashable zip (primary asset) and recovery image (secondary asset).
-ZIP="$(ls "$IMG_DIR"/*.zip 2>/dev/null | head -n 1 || true)"
+# Find the recovery image (secondary asset).
 IMG="$(ls "$IMG_DIR"/*.img 2>/dev/null | head -n 1 || true)"
-[ -n "$ZIP" ] || { echo "E: no .zip artifact in $IMG_DIR" >&2; exit 1; }
+# Collect all zip files (main flashable zip + addon zips).
+ZIPS=($(ls "$IMG_DIR"/*.zip 2>/dev/null || true))
+[ ${#ZIPS[@]} -gt 0 ] || { echo "E: no .zip artifact in $IMG_DIR" >&2; exit 1; }
 
 # Build the gh release create command.
 ARGS=(
@@ -43,9 +44,17 @@ fi
 echo "I: creating release $RELEASE_TAG"
 gh release create "${ARGS[@]}"
 
-echo "I: uploading asset $(basename "$ZIP")"
-gh release upload "$RELEASE_TAG" "$ZIP" --clobber
+# Upload the main flashable zip (first zip) as the primary asset.
+echo "I: uploading primary asset $(basename "${ZIPS[0]}")"
+gh release upload "$RELEASE_TAG" "${ZIPS[0]}" --clobber
 
+# Upload all additional zips (addon zips) as additional assets.
+for zip in "${ZIPS[@]:1}"; do
+    echo "I: uploading addon asset $(basename "$zip")"
+    gh release upload "$RELEASE_TAG" "$zip" --clobber
+done
+
+# Upload the recovery image as a secondary asset.
 if [ -n "$IMG" ]; then
     echo "I: uploading asset $(basename "$IMG")"
     gh release upload "$RELEASE_TAG" "$IMG" --clobber

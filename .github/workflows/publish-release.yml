@@ -48,7 +48,7 @@ jobs:
           mkdir -p artifacts
           downloaded=0
           for i in 1 2 3 4 5; do
-            if gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -D artifacts --pattern 'PBRP_*'; then
+            if gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -D artifacts; then
               downloaded=1
               break
             fi

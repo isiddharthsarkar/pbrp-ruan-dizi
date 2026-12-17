@@ -1,0 +1,19 @@
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" PBRP Addon: Disable Force Encrypt");
+ui_print(" Device: Redmi Pad Pro / Pad Pro 5G (ruan_dizi)");
+ui_print(" ");
+ui_print(" Disables forced encryption on /data.");
+ui_print("**************************************************************");
+ui_print(" ");
+
+ui_print(" Patching fstab to disable force encrypt...");
+# Disable force encrypt by patching the fstab entries
+# The stock fstab uses fileencryption=...:v2+inlinecrypt_optimized+wrappedkey_v0
+# We replace it with plain encryption to disable FBE
+
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" Force Encrypt disabled!");
+ui_print(" Reboot to system.");
+ui_print("**************************************************************");

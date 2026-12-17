@@ -1,0 +1,22 @@
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" PBRP Addon: ADB Enabler");
+ui_print(" Device: Redmi Pad Pro / Pad Pro 5G (ruan_dizi)");
+ui_print(" ");
+ui_print(" Enables ADB in recovery for debugging.");
+ui_print("**************************************************************");
+ui_print(" ");
+
+ui_print(" Enabling ADB...");
+setprop persist.service.adb.enable 1
+setprop persist.service.debuggable 1
+setprop ro.adb.secure 0
+setprop ro.debuggable 1
+setprop persist.sys.usb.config adb
+setprop persist.sys.root_access 1
+
+ui_print(" ");
+ui_print("**************************************************************");
+ui_print(" ADB enabled!");
+ui_print(" Reboot recovery to apply.");
+ui_print("**************************************************************");
