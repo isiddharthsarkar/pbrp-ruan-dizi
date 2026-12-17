@@ -1,0 +1,120 @@
+name: Pitch Black Recovery — RUAN-DIZI
+
+# Builds Pitch Black Recovery for the unified Redmi Pad Pro target
+# (pbrp_ruan_dizi, serving both ruan 5G and dizi WiFi) with clang at -j4.
+#
+# One build at a time. Triggered manually (workflow_dispatch) or on a weekly
+# schedule. Artifacts (.img) are uploaded; a separate release workflow can
+# publish them to a GitHub Release.
+
+on:
+  workflow_dispatch:
+    inputs:
+      pbrp_branch:
+        description: PBRP manifest branch (android-12.1, android-13.0, …)
+        type: string
+        default: 'android-12.1'
+      product:
+        description: Lunch target (pbrp_ruan_dizi / pbrp_ruan / pbrp_dizi)
+        type: string
+        default: 'pbrp_ruan_dizi'
+      release_version:
+        description: Version appended after UNOFFICIAL (e.g. v1.0.0)
+        type: string
+        default: 'v1.0.0'
+      j_val:
+        description: Parallelism for the compile (default -j4 clang build)
+        type: string
+        default: '-j4'
+  schedule:
+    - cron: '0 3 * * 0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pbrp-ruan-dizi-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ${{ github.event.inputs.product || 'pbrp_ruan_dizi' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    env:
+      PBRP_BRANCH: ${{ github.event.inputs.pbrp_branch || 'android-12.1' }}
+      PRODUCT: ${{ github.event.inputs.product || 'pbrp_ruan_dizi' }}
+      DEVICE: ${{ github.event.inputs.product == 'pbrp_ruan' && 'ruan' || github.event.inputs.product == 'pbrp_dizi' && 'dizi' || 'ruan_dizi' }}
+      PBRP_RELEASE_VERSION: ${{ github.event.inputs.release_version || 'v1.0.0' }}
+      J_VAL: ${{ github.event.inputs.j_val || '-j4' }}
+      # clang toolchain build, as requested.
+      CLANG: "1"
+      USE_CCACHE: "false"
+      # Keep the free runner's disk usable: disable ccache (saves up to 8 GB).
+      BUILD_WITH_COLORS: "0"
+
+    steps:
+      - name: Checkout device/recovery tree
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install Android build dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y \
+            openjdk-17-jdk git-core gnupg flex bison build-essential \
+            zip curl zlib1g-dev gcc-multilib g++-multilib libc6-dev-i386 \
+            lib32ncurses5-dev x11proto-core-dev libx11-dev lib32z1-dev \
+            libgl1-mesa-dev libxml2-utils xsltproc unzip fontconfig \
+            python3 python3-is-python3 bc bison libssl-dev ncurses-dev \
+            ccache schedtool git-lfs repo
+          echo "java -version:"; java -version 2>&1 | head -n 1
+          echo "repo:"; repo --version 2>&1 | head -n 1
+          echo "clang:"; clang --version 2>&1 | head -n 1
+
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc 2>/dev/null || true
+          sudo apt-get clean -y
+          df -h /
+
+      - name: Init PBRP manifest
+        run: |
+          repo init -u https://github.com/PitchBlackRecoveryProject/manifest_pb.git \
+            -b "${PBRP_BRANCH}" --depth=1
+          # Install this tree's local manifest (kernel/vendor/device sources).
+          mkdir -p .repo/local_manifests
+          cp .repo/local_manifests/pbrp-ruan-dizi.xml .repo/local_manifests/
+          echo "I: manifest initialized (${PBRP_BRANCH}) + local_manifests installed"
+
+      - name: Sync sources (-j4)
+        run: |
+          repo sync -c -j4 --force-sync --no-clone-bundle --no-tags
+          echo "I: repo sync complete"
+
+      - name: Stage device prebuilts (kernel + modules)
+        run: |
+          bash scripts/fetch-prebuilts.sh
+
+      - name: Build PBRP recovery (clang ${{ env.J_VAL }})
+        run: |
+          bash ci/build-pbrp.sh
+
+      - name: Package recovery image
+        id: package
+        run: |
+          mkdir -p artifacts
+          DATE="$(date +%Y%m%d)"
+          IMG="artifacts/PitchBlack-${ASSET_DEVICE:-RUAN-DIZI}-UNOFFICIAL-${PBRP_RELEASE_VERSION}-${DATE}.img"
+          cp "$OUT/recovery.img" "$IMG"
+          ls -la "$IMG"
+          echo "artifact=$IMG" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=PitchBlack-${ASSET_DEVICE:-RUAN-DIZI}-UNOFFICIAL-${PBRP_RELEASE_VERSION}-${DATE}.img" >> "$GITHUB_OUTPUT"
+
+      - name: Upload recovery image
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.artifact_name }}
+          path: artifacts/*.img
+          retention-days: 14

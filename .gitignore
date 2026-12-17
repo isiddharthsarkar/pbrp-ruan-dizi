@@ -1,0 +1,30 @@
+# Android / recovery build output
+out/
+out.tmp*
+.ccache/
+*.o
+*.ko
+*.cmd
+*.mod.c
+*.order
+*.symvers
+
+# repo tool metadata (keep local_manifests, which is tracked)
+.repo/*
+!.repo/local_manifests/
+
+# Build artifacts
+artifacts/
+dist/
+*.img
+*.zip
+
+# Editor / OS
+.*.sw[a-z]
+*~
+.DS_Store
+Thumbs.db
+
+# Local config overrides
+local_manifests/*.xml.private
+.ci-env.sh

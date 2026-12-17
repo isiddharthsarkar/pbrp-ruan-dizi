@@ -1,0 +1,46 @@
+# mount point   fstype  device                                          device2             flags
+# Logical partitions
+/system         ext4    system                                                              flags=display="System";logical;wipeingui
+/system_ext     ext4    system_ext                                                          flags=display="System_EXT";logical;wipeingui
+/product        ext4    product                                                             flags=display="Product";logical;wipeingui
+/vendor         ext4    vendor                                                              flags=display="Vendor";logical;wipeingui
+/vendor_dlkm    ext4    vendor_dlkm                                                         flags=display="Vendor_DLKM";logical;wipeingui
+/odm            ext4    odm                                                                 flags=display="ODM";logical;wipeingui
+
+# Userdata/Metadata partitions
+/metadata       ext4    /dev/block/by-name/metadata                                         flags=display="Metadata";wipeingui
+
+# Other partitions
+/boot           emmc    /dev/block/bootdevice/by-name/boot                                  flags=slotselect
+/recovery       emmc    /dev/block/bootdevice/by-name/recovery                              flags=slotselect;display="Recovery";backup=1;flashimg=1
+/vendor_boot    emmc    /dev/block/bootdevice/by-name/vendor_boot                           flags=slotselect;display="Vendor Boot";backup=1;flashimg=1
+
+# AVB partitions
+/dtbo           emmc    /dev/block/bootdevice/by-name/dtbo                                  flags=slotselect;display="DTBO";backup=1;flashimg=1
+/vbmeta         emmc    /dev/block/bootdevice/by-name/vbmeta                                flags=slotselect;display="VBMeta";backup=1;flashimg=1
+/vbmeta_system  emmc    /dev/block/bootdevice/by-name/vbmeta_system                         flags=slotselect;display="VBMeta System";backup=1;flashimg=1
+
+# Persistent Firmware & Properties
+/firmware       vfat    /dev/block/bootdevice/by-name/modem                                 flags=slotselect;display="Firmware";mounttodecrypt;fsflags="ro,shortname=lower,uid=1000,gid=1000,dmask=227,fmask=337,context=u:object_r:firmware_file:s0"
+/persist        ext4    /dev/block/bootdevice/by-name/persist                               flags=display="Persist";fsflags=ro
+/persist_image  emmc    /dev/block/bootdevice/by-name/persist                               flags=display="Persist";backup=1
+
+# Modem partitions
+/modem          emmc    /dev/block/bootdevice/by-name/modem                                 flags=slotselect;backup=1;display="Modem"
+/bluetooth      emmc    /dev/block/bootdevice/by-name/bluetooth                             flags=slotselect;backup=1;subpartitionof=/modem
+/dsp            emmc    /dev/block/bootdevice/by-name/dsp                                   flags=slotselect;backup=1;subpartitionof=/modem
+
+# EFS partitions
+/efs1           emmc    /dev/block/bootdevice/by-name/modemst1                              flags=backup=1;display="EFS"
+/efs2           emmc    /dev/block/bootdevice/by-name/modemst2                              flags=backup=1;subpartitionof=/efs1
+/efsc           emmc    /dev/block/bootdevice/by-name/fsc                                   flags=backup=1;subpartitionof=/efs1
+/efsg           emmc    /dev/block/bootdevice/by-name/fsg                                   flags=backup=1;subpartitionof=/efs1
+
+# Removable storage
+# MicroSD: the card slot is SDC2 (8804000.sdhci) and enumerates as mmcblk1.
+/external_sd    auto    /dev/block/mmcblk1p1                                      flags=display="MicroSD";storage;wipeingui;removable
+# USB-OTG: otg-watch.sh maintains /dev/block/usb_otg -> first partition
+# of the first USB disk (the authoritative detection); sdg1 is only a
+# fallback guess. Each storage entry stands alone: no shared device2
+# fallback, so attaching USB never makes MicroSD appear (or vice versa).
+/usb_otg        auto    /dev/block/usb_otg                         /dev/block/sdg1      flags=display="USB-Storage";storage;wipeingui;removable

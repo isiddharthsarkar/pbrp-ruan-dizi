@@ -1,0 +1,134 @@
+# Pitch Black Recovery for Redmi Pad Pro (RUAN + DIZI — unified)
+
+Pitch Black Recovery (PBRP) device/recovery resources for the **Redmi Pad
+Pro** (Wi-Fi, `dizi`) and **Redmi Pad Pro 5G** (5G, `ruan`) — and their POCO
+Pad rebrands. Both are the same Qualcomm **SM7435** ("parrot") hardware with or
+without a 5G modem, so this is a **unified recovery**: one build serves both
+variants.
+
+| | |
+|---|---|
+| **Device** | Redmi Pad Pro / POCO Pad (`dizi`, WiFi) · Redmi Pad Pro 5G / POCO Pad 5G (`ruan`, 5G) |
+| **Platform** | Qualcomm SM7435-AB Snapdragon 7s Gen 2 (`parrot`) |
+| **Display** | 12.1" LCD, 2560×1600 (WQXGA), 120 Hz, rotated 90° to landscape in recovery |
+| **Recovery** | Pitch Black Recovery (PBRP), OmniROM base |
+| **Kernel** | Linux 6.6 ([noble6/kernel_xiaomi_ruan-6.6](https://github.com/noble6/kernel_xiaomi_ruan-6.6)) |
+| **Device trees** | [device_xiaomi_ruan-6.6](https://github.com/noble6/device_xiaomi_ruan-6.6) · [device_xiaomi_ruan-kernel-6.6](https://github.com/noble6/device_xiaomi_ruan-kernel-6.6) · [vendor_xiaomi_ruan-6.6](https://github.com/noble6/vendor_xiaomi_ruan-6.6) |
+| **Recovery base** | [isiddharthsarkar/Orangefox-Ruan-Dizi](https://github.com/isiddharthsarkar/Orangefox-Ruan-Dizi) (hardware/display/crypto config) |
+
+## Unified RUAN / DIZI support
+
+There is a single product, **pbrp_ruan_dizi**, and one recovery image. At
+runtime `recovery/root/system/bin/set-device-codename.sh` sets
+`ro.product.device` / `ro.build.product` to `ruan` (5G) or `dizi` (WiFi) based
+on the installed firmware, so AnyKernel3 and ROM zips flash cleanly on either
+variant from the very same image.
+
+Lunch targets:
+
+```
+lunch pbrp_ruan_dizi-eng     # unified build (recommended)
+lunch pbrp_ruan-eng          # alias — same image, ruan identity
+lunch pbrp_dizi-eng          # alias — same image, dizi identity
+```
+
+## Device sources used
+
+These are synced via `.repo/local_manifests/pbrp-ruan-dizi.xml`:
+
+- `kernel/xiaomi/ruan-6.6` → https://github.com/noble6/kernel_xiaomi_ruan-6.6 (branch `axion`)
+- `vendor/xiaomi/ruan` → https://github.com/noble6/vendor_xiaomi_ruan-6.6 (branch `axion`)
+- `device/xiaomi/ruan` → https://github.com/noble6/device_xiaomi_ruan-6.6 (branch `axion`)
+- `device/xiaomi/ruan-kernel` → https://github.com/noble6/device_xiaomi_ruan-kernel-6.6 (branch `axion`)
+- `kernel/xiaomi/ruan-toffee` → https://github.com/noble6/toffee_kernel_xiaomi_ruan (branch `main`)
+- `device/xiaomi/ruan-dizi-ofx` → https://github.com/isiddharthsarkar/Orangefox-Ruan-Dizi (branch `main`)
+
+The unified device tree lives at `device/xiaomi/ruan_dizi/` in this repo.
+
+## Build
+
+### Requirements (Linux build host)
+```
+repo, openjdk-17-jdk, git, clang, ccache, bison, flex, build-essential,
+zip, zlib1g-dev, libncurses5-dev, libxml2-utils, xsltproc, python3
+```
+
+### Steps
+```bash
+# 1. Initialize the PBRP manifest (android-12.1 is the validated line)
+repo init -u https://github.com/PitchBlackRecoveryProject/manifest_pb.git -b android-12.1 --depth=1
+
+# 2. Install this tree's local manifest (kernel/vendor/device sources)
+cp .repo/local_manifests/pbrp-ruan-dizi.xml .repo/local_manifests/
+
+# 3. Sync all sources (uses -j4)
+repo sync -c -j4 --force-sync --no-clone-bundle --no-tags
+
+# 4. Stage kernel/modules/firmware prebuilts into the device tree
+bash scripts/fetch-prebuilts.sh
+
+# 5. Environment + lunch
+source build/envsetup.sh
+lunch pbrp_ruan_dizi-eng
+
+# 6. Build with clang at -j4 (as requested)
+mka recoveryimage -j4
+```
+
+The recovery image is produced at `out/recovery.image` (or `out/recovery.img`
+depending on the PBRP branch) and can be flashed to the recovery partition.
+
+### CI / GitHub Actions
+
+`.github/workflows/build.yml` builds the tree on every push/dispatch:
+
+- Initializes the PBRP manifest (`PBRP_BRANCH`, default `android-12.1`)
+- Installs the local manifest and `repo sync -j4`
+- Stages prebuilts via `scripts/fetch-prebuilts.sh`
+- Compiles with **clang** at **`-j4`** (`J_VAL=-j4`)
+- Uploads `PitchBlack-RUAN-DIZI-UNOFFICIAL-<version>-<date>.img` as a workflow artifact
+
+Trigger it manually from the **Actions** tab (`Run workflow`) choosing the
+PBRP branch, product (`pbrp_ruan_dizi` / `pbrp_ruan` / `pbrp_dizi`) and
+release version.
+
+`.github/workflows/validate.yml` runs on push/PR: checks required files,
+parses the manifest XML and workflow YAML, and shellchecks the scripts.
+
+## Repository layout
+
+```
+.
+├── .repo/local_manifests/pbrp-ruan-dizi.xml   # repo sync sources (kernel/vendor/device)
+├── .github/workflows/
+│   ├── build.yml                              # clang -j4 CI build
+│   └── validate.yml                           # tree validation
+├── ci/
+│   ├── config.sh                              # shared build defaults
+│   └── build-pbrp.sh                          # lunch + mka clang -j4
+├── scripts/
+│   └── fetch-prebuilts.sh                     # stages kernel + modules
+├── deps.lock                                  # pinned upstream revisions
+├── .gitignore
+└── device/xiaomi/ruan_dizi/                   # unified device tree
+    ├── AndroidProducts.mk                     # pbrp_ruan_dizi / ruan / dizi lunch targets
+    ├── BoardConfig.mk                         # board, display, partitions, modules
+    ├── device.mk                              # product glue (inherits omni common)
+    ├── pbrp_ruan_dizi.mk                      # unified product settings
+    ├── pbrp_ruan.mk                           # ruan alias product
+    ├── pbrp_dizi.mk                           # dizi alias product
+    ├── vendorsetup.sh                         # PBRP build variables
+    ├── system.prop / vendor.prop
+    ├── recovery/root/                         # ramdisk (fstab, init, scripts)
+    └── recovery/theme/                        # tablet UI theme
+```
+
+## Notes
+
+- The build is configured for a **clang -j4** compile (`J_VAL=-j4`) per
+  request. Adjust `J_VAL` in the workflow dispatch or `ci/config.sh` for
+  larger runners.
+- A prebuilt kernel must be staged (`scripts/fetch-prebuilts.sh`) before
+  building; `BoardConfig.mk` warns if `prebuilt/kernel` is missing.
+- This tree targets PBRP `android-12.1`. For Android 14-based PBRP lines,
+  switch `PBRP_BRANCH` and review `PRODUCT_SHIPPING_API_LEVEL` in `device.mk`.

@@ -1,0 +1,73 @@
+name: Validate Pitch Black Recovery tree
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tree:
+    name: Tree checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check required files exist
+        run: |
+          set -e
+          for f in \
+            device/xiaomi/ruan_dizi/AndroidProducts.mk \
+            device/xiaomi/ruan_dizi/BoardConfig.mk \
+            device/xiaomi/ruan_dizi/device.mk \
+            device/xiaomi/ruan_dizi/pbrp_ruan_dizi.mk \
+            device/xiaomi/ruan_dizi/pbrp_ruan.mk \
+            device/xiaomi/ruan_dizi/pbrp_dizi.mk \
+            device/xiaomi/ruan_dizi/vendorsetup.sh \
+            device/xiaomi/ruan_dizi/recovery/root/system/etc/recovery.fstab \
+            device/xiaomi/ruan_dizi/system.prop \
+            device/xiaomi/ruan_dizi/vendor.prop \
+            .repo/local_manifests/pbrp-ruan-dizi.xml \
+            ci/build-pbrp.sh ci/config.sh scripts/fetch-prebuilts.sh \
+            .github/workflows/build.yml; do
+            [ -f "$f" ] || { echo "E: missing $f" >&2; exit 1; }
+            echo "ok $f"
+          done
+
+      - name: Verify product makefiles declare the unified product
+        run: |
+          grep -q 'PRODUCT_NAME := pbrp_ruan_dizi' device/xiaomi/ruan_dizi/pbrp_ruan_dizi.mk
+          grep -q 'PRODUCT_DEVICE := ruan' device/xiaomi/ruan_dizi/pbrp_ruan.mk
+          grep -q 'PRODUCT_DEVICE := dizi' device/xiaomi/ruan_dizi/pbrp_dizi.mk
+          echo "ok: unified pbrp_ruan_dizi + ruan/dizi aliases"
+
+      - name: Check local manifest XML parses
+        run: |
+          sudo apt-get update -y && sudo apt-get install -y python3-lxml
+          python3 - <<'EOF'
+          from lxml import etree
+          etree.parse('.repo/local_manifests/pbrp-ruan-dizi.xml')
+          print('ok .repo/local_manifests/pbrp-ruan-dizi.xml')
+          EOF
+
+      - name: Parse workflow YAML
+        run: |
+          sudo apt-get update -y && sudo apt-get install -y python3-yaml
+          python3 - <<'EOF'
+          import glob, yaml
+          for f in sorted(glob.glob('.github/workflows/*.yml')):
+              with open(f) as fh:
+                  yaml.safe_load(fh)
+              print('ok', f)
+          EOF
+
+      - name: Shellcheck scripts
+        run: |
+          sudo apt-get update -y && sudo apt-get install -y shellcheck
+          shellcheck -x -S error \
+            device/xiaomi/ruan_dizi/vendorsetup.sh \
+            ci/*.sh scripts/*.sh \
+            device/xiaomi/ruan_dizi/recovery/root/system/bin/*.sh
